@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Github, Twitter, Linkedin, Mail, Zap } from "lucide-react";
+import { Github, Twitter, Linkedin, Mail, Zap, Search, ArrowRight } from "lucide-react";
+import Link from "next/link";
 
 interface FooterProps {
     darkMode: boolean;
@@ -10,8 +11,8 @@ interface FooterProps {
 
 const FOOTER_LINKS = {
     Platform: ["Find Workers", "Categories", "How It Works", "Pricing"],
-    Company: ["About Us", "Careers", "Blog", "Press"],
-    Support: ["Help Center", "Safety", "Terms", "Privacy"],
+    Company: ["About Us", "Careers", "Blog", "Contact Us"],
+    Support: ["Help Center", "Safety", "Terms of Service", "Privacy Policy"],
 };
 
 export default function Footer({ darkMode, onAdminClick }: FooterProps) {
@@ -25,14 +26,9 @@ export default function Footer({ darkMode, onAdminClick }: FooterProps) {
                     {/* Brand */}
                     <div className="col-span-2">
                         <a href="#" className="flex items-center gap-2 mb-4 group w-fit">
-                            <div
-                                className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-black text-sm transition-all hover:scale-105"
-                                style={{
-                                    background: "linear-gradient(135deg, #1d4ed8, #0284c7)",
-                                    boxShadow: "0 0 20px rgba(59,130,246,0.5)",
-                                }}
-                            >
-                                LC
+                            <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-br from-blue-700 via-blue-600 to-teal-500 text-white font-black text-xl transition-all duration-300 group-hover:scale-110 shadow-[0_8px_16px_rgba(37,99,235,0.3)] group-hover:shadow-primary/40 relative overflow-hidden border border-white/20">
+                                <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                <span className="drop-shadow-md">LC</span>
                             </div>
                             <span className="font-bold text-xl text-white">
                                 Labour<span className="gradient-text">Connect</span>
@@ -93,14 +89,14 @@ export default function Footer({ darkMode, onAdminClick }: FooterProps) {
                     <p className="text-slate-400 text-sm mb-6">
                         Join 50,000+ satisfied customers who found their perfect match.
                     </p>
-                    <a
-                        href="#workers"
-                        className="inline-flex items-center gap-2 btn-shimmer px-6 py-3 rounded-xl text-white font-semibold text-sm hover:scale-105 transition-transform"
-                        style={{ boxShadow: "0 0 20px rgba(59,130,246,0.3)" }}
+                    <Link
+                        href="/search"
+                        className="flex items-center justify-center gap-2 bg-slate-900 dark:bg-teal-500 text-white dark:text-slate-900 px-8 py-3.5 rounded-xl font-bold text-base transition-all hover:scale-[1.02] shadow-xl shadow-primary/20"
                     >
-                        <Zap size={16} />
-                        Get Started Free
-                    </a>
+                        <Search size={18} />
+                        Find Workers
+                        <ArrowRight size={16} />
+                    </Link>
                 </motion.div>
 
                 {/* Bottom Bar */}

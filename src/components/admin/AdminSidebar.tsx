@@ -10,7 +10,7 @@ import {
     Zap,
     MessageSquare,
 } from "lucide-react";
-import type { AdminView } from "@/app/admin/page";
+export type AdminView = "overview" | "bookings" | "workers" | "support" | "blacklist";
 
 interface AdminSidebarProps {
     activeView: AdminView;

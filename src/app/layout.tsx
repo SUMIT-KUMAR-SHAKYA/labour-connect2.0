@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import { Toaster } from "sonner";
+import { LanguageProvider } from "@/context/LanguageContext";
+import LanguagePopup from "@/components/LanguagePopup";
 import "./globals.css";
 
+const inter = Inter({ subsets: ["latin"], display: "swap" });
+
 export const metadata: Metadata = {
-    title: "LabourConnect – Hire Trusted Local Talent",
-    description:
-        "Connect with skilled local workers instantly. Find verified professionals for any job – construction, carpentry, plumbing, electrical, and more.",
+    title: "LabourConnect - Find Verified Workers Nearby",
+    description: "Connect with skilled local workers instantly. Find electricians, plumbers, carpenters, and more near you on LabourConnect.",
     keywords: "labour, hire workers, local talent, skilled workers, labour connect",
+    manifest: "/manifest.json",
 };
 
 export default function RootLayout({
@@ -16,17 +21,12 @@ export default function RootLayout({
 }) {
     return (
         <html lang="en" suppressHydrationWarning>
-            <head>
-                <link rel="preconnect" href="https://fonts.googleapis.com" />
-                <link
-                    rel="preconnect"
-                    href="https://fonts.gstatic.com"
-                    crossOrigin="anonymous"
-                />
-            </head>
-            <body suppressHydrationWarning>
-                {children}
-                <Toaster richColors position="top-center" theme="dark" />
+            <body className={`${inter.className} bg-background text-foreground antialiased transition-colors min-h-screen`} suppressHydrationWarning>
+                <LanguageProvider>
+                    <LanguagePopup />
+                    {children}
+                    <Toaster richColors position="top-center" theme="system" />
+                </LanguageProvider>
             </body>
         </html>
     );

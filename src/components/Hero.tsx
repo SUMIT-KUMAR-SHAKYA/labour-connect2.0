@@ -1,166 +1,117 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle, Search, MapPin, Shield } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import Link from "next/link";
+import DarkVeil from "./DarkVeil";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface HeroProps {
-    darkMode: boolean;
+    darkMode: boolean; // Kept for interface compatibility but ignored
     onJoinNow: () => void;
 }
 
-const stats = [
-    { label: "Verified Workers", value: "50K+", icon: Shield },
-    { label: "Cities Covered", value: "120+", icon: MapPin },
-    { label: "Jobs Completed", value: "2M+", icon: CheckCircle },
-];
+export default function Hero({ onJoinNow }: HeroProps) {
+    const router = useRouter();
+    const { t } = useLanguage();
+    const [searchQuery, setSearchQuery] = useState("");
 
-const floatingBadges = [
-    { text: "⭐ Top Rated", delay: 0 },
-    { text: "✅ Background Verified", delay: 0.3 },
-    { text: "⚡ Instant Booking", delay: 0.6 },
-];
+    const handleSearchSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (searchQuery.trim()) {
+            router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+        }
+    };
 
-export default function Hero({ darkMode, onJoinNow }: HeroProps) {
+
     return (
         <section
             id="hero"
-            className="relative min-h-screen flex flex-col items-center justify-center px-4 pt-16 overflow-hidden"
-            style={{ background: darkMode ? "#020617" : "#f8fafc" }}
+            className="relative z-0 min-h-[85vh] flex flex-col items-center justify-center px-4 pt-20 overflow-hidden bg-background"
         >
-            {/* Background gradient blobs */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div
-                    className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full blur-3xl opacity-20"
-                    style={{ background: "radial-gradient(circle, #3b82f6, transparent)" }}
+            {/* DarkVeil Background effect - forced directly behind entirely (-1) */}
+            <div className="absolute inset-0 pointer-events-none opacity-20 dark:opacity-40 z-[-1]">
+                <DarkVeil
+                    hueShift={280}
+                    noiseIntensity={0.05}
+                    scanlineIntensity={0.1}
+                    speed={0.5}
+                    scanlineFrequency={0.0}
+                    warpAmount={0.2}
                 />
-                <div
-                    className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full blur-3xl opacity-15"
-                    style={{ background: "radial-gradient(circle, #14b8a6, transparent)" }}
-                />
-                {darkMode && <div className="absolute inset-0 teal-grid opacity-30" />}
             </div>
 
-            {/* Floating Badges */}
-            <div className="relative z-10 flex flex-wrap gap-3 justify-center mb-8">
-                {floatingBadges.map((badge, i) => (
-                    <motion.div
-                        key={i}
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.5 + badge.delay, duration: 0.5 }}
-                        className={`px-4 py-1.5 rounded-full text-sm font-medium border ${darkMode
-                            ? "bg-white/5 border-white/10 text-white/80"
-                            : "bg-white border-slate-200 text-slate-600 shadow-sm"
-                            }`}
-                    >
-                        {badge.text}
-                    </motion.div>
-                ))}
-            </div>
+            {/* Clean Background with slight gradient */}
+            <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/90 opacity-100 pointer-events-none z-0" />
 
             {/* Main Heading */}
             <motion.div
-                initial={{ opacity: 0, y: 40 }}
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.8, ease: "easeOut" }}
-                className="relative z-10 text-center max-w-5xl mx-auto"
+                transition={{ duration: 0.6, ease: "easeOut" }}
+                className="relative z-50 text-center max-w-4xl mx-auto flex flex-col items-center justify-center pointer-events-auto"
             >
-                <h1 className={`text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black leading-[0.95] tracking-tight mb-6 ${darkMode ? "text-white" : "text-slate-900"}`}>
-                    Hire Trusted
-                    <br />
-                    <span className="gradient-text text-glow-teal">Local Talent</span>
+                <h1 className="text-5xl sm:text-6xl md:text-7xl font-black tracking-tight mb-8 text-foreground flex flex-col gap-3 md:gap-4">
+                    <span>{t('hero_heading_1')}</span>
+                    <span className="text-black dark:text-white">{t('hero_heading_2')}</span>
                 </h1>
-                <motion.p
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.6, duration: 0.6 }}
-                    className={`text-lg md:text-xl leading-relaxed max-w-2xl mx-auto mb-10 ${darkMode ? "text-slate-400" : "text-slate-600"}`}
-                >
+                <p className="text-lg md:text-xl leading-relaxed max-w-2xl mx-auto mb-10 text-muted-foreground">
                     Connect with verified local professionals instantly.
                     From construction to carpentry — find the right worker
                     for any job, anytime, anywhere.
-                </motion.p>
+                </p>
+
+                {/* Search Bar - Large, Centered and Shadowed */}
+                <motion.div
+                    initial={{ opacity: 0, y: 15 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.2, duration: 0.6 }}
+                    className="w-full max-w-2xl mx-auto mb-10 relative z-50 pointer-events-auto"
+                >
+                    <form 
+                        onSubmit={handleSearchSubmit} 
+                        className="flex items-center bg-card border border-border rounded-full px-6 py-4 shadow-lg focus-within:ring-4 focus-within:ring-blue-500/20 transition-all hover:shadow-xl"
+                    >
+                        <Search className="text-muted-foreground shrink-0 mr-3" size={24} />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Search painters, plumbers, electricians..."
+                            className="flex-1 bg-transparent border-none outline-none text-foreground text-lg placeholder-muted-foreground"
+                        />
+                        <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-full text-base font-semibold shadow-md transition-colors ml-2 hidden sm:block">
+                            Search
+                        </button>
+                    </form>
+                </motion.div>
 
                 {/* CTA Buttons */}
                 <motion.div
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.8, duration: 0.5 }}
-                    className="flex flex-col sm:flex-row gap-4 justify-center items-center"
+                    transition={{ delay: 0.4, duration: 0.5 }}
+                    className="flex flex-col sm:flex-row gap-4 justify-center items-center relative z-50 pointer-events-auto mb-16"
                 >
-                    <a
-                        href="#workers"
-                        className="flex items-center gap-2 btn-shimmer px-8 py-3.5 rounded-xl text-white font-semibold text-base transition-all hover:scale-105 hover:shadow-xl group"
-                        style={{ boxShadow: "0 0 25px rgba(59,130,246,0.4)" }}
+                    <Link
+                        href="/search"
+                        className="flex items-center justify-center gap-2 bg-slate-900 dark:bg-teal-500 text-white dark:text-slate-900 px-8 py-3.5 rounded-xl font-bold text-base transition-all hover:scale-[1.02] shadow-xl shadow-primary/20"
                     >
                         <Search size={18} />
-                        Find Workers
-                        <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                    </a>
+                        {t('find_workers')}
+                        <ArrowRight size={16} />
+                    </Link>
                     <button
                         onClick={onJoinNow}
-                        className={`flex items-center gap-2 px-8 py-3.5 rounded-xl font-semibold text-base border-2 border-teal-500/50 transition-all hover:scale-105 hover:border-teal-400 ${darkMode ? "text-teal-400 hover:bg-teal-400/10" : "text-teal-600 hover:bg-teal-50"
-                            }`}
+                        className="flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-semibold text-base border-2 border-border bg-card text-foreground transition-all hover:border-slate-300 hover:bg-muted"
                     >
-                        Register as Worker
+                        {t('register_worker')}
                     </button>
                 </motion.div>
-            </motion.div>
 
-            {/* Search Bar */}
-            <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1, duration: 0.6 }}
-                className="relative z-10 w-full max-w-2xl mt-12"
-            >
-                <div className={`flex items-center gap-2 rounded-2xl p-2 ${darkMode ? "glass border border-white/10" : "bg-white shadow-xl border border-slate-200"}`}>
-                    <Search className="ml-3 text-teal-400 shrink-0" size={20} />
-                    <input
-                        type="text"
-                        placeholder="Search for painters, plumbers, electricians..."
-                        className={`flex-1 bg-transparent outline-none text-sm py-2 px-2 ${darkMode ? "text-white placeholder-slate-500" : "text-slate-800 placeholder-slate-400"}`}
-                    />
-                    <button className="btn-shimmer px-5 py-2.5 rounded-xl text-white text-sm font-semibold shrink-0 hover:scale-105 transition-transform">
-                        Search
-                    </button>
-                </div>
-            </motion.div>
 
-            {/* Stats */}
-            <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.2, duration: 0.6 }}
-                className="relative z-10 mt-16 grid grid-cols-3 gap-8 max-w-xl w-full"
-            >
-                {stats.map((stat, i) => (
-                    <div key={i} className="flex flex-col items-center text-center">
-                        <stat.icon className="text-teal-400 mb-2" size={20} />
-                        <span className={`text-2xl md:text-3xl font-black ${darkMode ? "text-white" : "text-slate-900"}`}>
-                            {stat.value}
-                        </span>
-                        <span className={`text-xs mt-1 ${darkMode ? "text-slate-500" : "text-slate-500"}`}>
-                            {stat.label}
-                        </span>
-                    </div>
-                ))}
-            </motion.div>
-
-            {/* Scroll indicator */}
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 1.5 }}
-                className="absolute bottom-8 left-1/2 -translate-x-1/2"
-            >
-                <motion.div
-                    animate={{ y: [0, 8, 0] }}
-                    transition={{ duration: 1.5, repeat: Infinity }}
-                    className="w-6 h-10 rounded-full border-2 border-teal-500/40 flex items-start justify-center p-1.5"
-                >
-                    <div className="w-1 h-2 rounded-full bg-teal-400" />
-                </motion.div>
             </motion.div>
         </section>
     );

@@ -1,753 +1,609 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
-import { motion, AnimatePresence, stagger, useAnimate } from "framer-motion";
+import { useState, useMemo, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
-    X, Users, TrendingUp, Shield, Phone,
-    Calendar, Star, BarChart3, Download, LogOut,
-    Zap, Eye, Activity, DollarSign, Radio, Sliders,
-    Lock, Crown, UserCheck, PieChart, ChevronRight
+    X, Users, Shield, LogOut, Download, BarChart3, 
+    UserCheck, Activity, DollarSign, Radio, Eye, Sliders, Lock,
+    Sun, Moon, Trash2, Ban, CheckCircle2, Search, Filter,
+    UserCircle, Phone, Mail, Globe, Zap, ArrowLeft, Edit
 } from "lucide-react";
 import { Worker } from "./WorkerMarquee";
-import { REGISTERED_AGENTS } from "./AgentLogin";
+import { toast } from "sonner";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-interface AdminDashboardProps {
-    isOpen: boolean;
-    onClose: () => void;
-    workers: Worker[];
-}
-
-type AuthRole = "CEO" | "PARTNER" | null;
-type ActiveTab = "overview" | "agents" | "workers" | "traffic" | "revenue";
-
-// ─── Credentials ─────────────────────────────────────────────────────────────
+// ─── Constants ─────────────────────────────────────────────────────────────
 const CREDENTIALS = {
-    CEO_SUMIT: { pass: "ceo786", role: "CEO" as AuthRole, name: "Sumit Shakya", title: "CEO" },
-    PTNR_01: { pass: "ptnr123", role: "PARTNER" as AuthRole, name: "Abhishek", title: "Partner" },
+    SUMIT: { pass: "ceo786", role: "SUMIT", name: "Sumit", title: "CEO" },
+    ABHISHEK: { pass: "ptnr123", role: "ABHISHEK", name: "Abhishek", title: "Partner" },
 };
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-function todayStr() { return new Date().toISOString().slice(0, 10); }
-
-function maskPhone(phone?: string): string {
-    if (!phone) return "—";
-    const digits = phone.replace(/\D/g, "");
-    return digits.length >= 5 ? `${digits.slice(0, 2)}XXX-XXXX` : "98XXX-XXXX";
-}
-
-// ─── Mini SVG Line Chart ─────────────────────────────────────────────────────
-function LineChart({ data, color }: { data: number[]; color: string }) {
+// ─── Mini Charts ────────────────────────────────────────────────────────────
+function MiniLineChart({ data, color }: { data: number[]; color: string }) {
     if (data.length < 2) return null;
     const max = Math.max(...data, 1);
-    const w = 280, h = 80;
-    const pts = data.map((v, i) => `${(i / (data.length - 1)) * w},${h - (v / max) * (h - 8)}`).join(" ");
-    const fill = `${pts} ${w},${h} 0,${h}`;
+    const w = 200, h = 40;
+    const pts = data.map((v, i) => `${(i / (data.length - 1)) * w},${h - (v / max) * h}`).join(" ");
     return (
-        <svg viewBox={`0 0 ${w} ${h}`} className="w-full" style={{ height: 80 }}>
-            <defs>
-                <linearGradient id={`lg-${color}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={color} stopOpacity="0.35" />
-                    <stop offset="100%" stopColor={color} stopOpacity="0" />
-                </linearGradient>
-            </defs>
-            <polygon points={fill} fill={`url(#lg-${color})`} />
-            <polyline points={pts} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-            {data.map((v, i) => (
-                <circle key={i} cx={(i / (data.length - 1)) * w} cy={h - (v / max) * (h - 8)} r="3" fill={color} />
-            ))}
+        <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-10 opacity-50">
+            <polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     );
 }
 
-// ─── Mini SVG Pie Chart ──────────────────────────────────────────────────────
-function PieSlice({ slices }: { slices: { label: string; value: number; color: string }[] }) {
-    const total = slices.reduce((s, v) => s + v.value, 0) || 1;
-    let cursor = -Math.PI / 2;
-    const r = 40, cx = 50, cy = 50;
-    const paths = slices.map((s) => {
-        const angle = (s.value / total) * 2 * Math.PI;
-        const x1 = cx + r * Math.cos(cursor), y1 = cy + r * Math.sin(cursor);
-        cursor += angle;
-        const x2 = cx + r * Math.cos(cursor), y2 = cy + r * Math.sin(cursor);
-        const large = angle > Math.PI ? 1 : 0;
-        return { d: `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`, color: s.color, label: s.label, val: s.value };
-    });
-    return (
-        <div className="flex items-center gap-4">
-            <svg viewBox="0 0 100 100" className="w-24 h-24 flex-shrink-0">
-                {paths.map((p, i) => <path key={i} d={p.d} fill={p.color} opacity={0.85} stroke="rgba(0,0,0,0.4)" strokeWidth="0.5" />)}
-                <circle cx={cx} cy={cy} r={18} fill="rgba(2,6,23,0.9)" />
-            </svg>
-            <div className="flex flex-col gap-1">
-                {paths.map((p, i) => (
-                    <div key={i} className="flex items-center gap-1.5 text-xs text-slate-300">
-                        <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: p.color }} />
-                        {p.label} <span className="text-slate-500 ml-1">{p.val}</span>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-}
-
-// ─── Profile Avatar (Pulse Glow) ─────────────────────────────────────────────
-function ProfileAvatar({ label, sublabel, emoji, glowColor, onClick }: {
-    label: string; sublabel: string; emoji: string; glowColor: string; onClick: () => void;
+// ─── Main Admin Component ───────────────────────────────────────────────────
+export default function AdminDashboard({ isOpen, onClose, workers: initialWorkers }: { 
+    isOpen?: boolean; 
+    onClose?: () => void; 
+    workers: Worker[];
 }) {
-    return (
-        <motion.button
-            whileHover={{ scale: 1.08, y: -4 }}
-            whileTap={{ scale: 0.97 }}
-            onClick={onClick}
-            className="flex flex-col items-center gap-4 group"
-        >
-            <div className="relative">
-                {/* Animated rings */}
-                <motion.div
-                    animate={{ scale: [1, 1.15, 1], opacity: [0.4, 0.1, 0.4] }}
-                    transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
-                    className="absolute inset-0 rounded-full"
-                    style={{ background: glowColor, filter: "blur(16px)" }}
-                />
-                <div
-                    className="relative w-28 h-28 rounded-full flex items-center justify-center text-5xl border-2 select-none"
-                    style={{
-                        background: `radial-gradient(circle at 35% 35%, rgba(255,255,255,0.15), rgba(0,0,0,0.4))`,
-                        borderColor: glowColor,
-                        boxShadow: `0 0 30px ${glowColor}99, 0 0 60px ${glowColor}33`,
-                    }}
-                >
-                    {emoji}
-                </div>
-            </div>
-            <div className="text-center">
-                <p className="text-white font-bold text-sm">{label}</p>
-                <p className="text-xs mt-0.5" style={{ color: glowColor }}>{sublabel}</p>
-            </div>
-        </motion.button>
-    );
-}
-
-// ─── Main Component ───────────────────────────────────────────────────────────
-export default function AdminDashboard({ isOpen, onClose, workers }: AdminDashboardProps) {
-    // Auth state
-    const [selectedProfile, setSelectedProfile] = useState<"CEO_SUMIT" | "PTNR_01" | null>(null);
+    const [workers, setWorkers] = useState<Worker[]>(initialWorkers);
+    const [customers, setCustomers] = useState<any[]>([]);
+    const [role, setRole] = useState<string | null>(null);
+    const [selectedProfile, setSelectedProfile] = useState<"SUMIT" | "ABHISHEK" | null>(null);
     const [pw, setPw] = useState("");
     const [pwErr, setPwErr] = useState("");
-    const [role, setRole] = useState<AuthRole>(null);
-    const [authedName, setAuthedName] = useState("");
+    const [activeTab, setActiveTab] = useState<"overview" | "workers" | "customers">("overview");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [adminTheme, setAdminTheme] = useState<'dark' | 'light'>('light');
+    const [activities, setActivities] = useState<any[]>([]);
+    
+    // Admin Edit Modal States
+    const [editingWorker, setEditingWorker] = useState<any>(null);
+    const [editForm, setEditForm] = useState({ name: "", role: "", phone: "", price: 450, isVerified: false });
 
-    // Dashboard state
-    const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
-    const [adFrequency, setAdFrequency] = useState(5);
-    const [liveVisitors] = useState(() => Math.floor(Math.random() * 120) + 40);
-    const [totalPageViews] = useState(() => Math.floor(Math.random() * 8000) + 2000);
+    const isSumit = role === "SUMIT";
+    const accent = isSumit ? "#14b8a6" : "#3b82f6";
+    const isLight = adminTheme === 'light';
 
-    // Fake traffic data (last 7 days simulated)
-    const trafficData = useMemo(() => Array.from({ length: 7 }, (_, i) => Math.floor(Math.random() * 400) + 100 + i * 30), []);
-    const revenueData = useMemo(() => Array.from({ length: 7 }, (_, i) => Math.floor(Math.random() * 120) + 20 + i * 10), []);
-
-    // Computed stats
-    const today = todayStr();
-    const todayRegistrations = useMemo(() => workers.filter((w) => w.timestamp?.startsWith(today)).length, [workers, today]);
-
-    const agentStats = useMemo(() => {
-        const map: Record<string, { name: string; count: number; today: number }> = {};
-        Object.entries(REGISTERED_AGENTS).forEach(([id, a]) => {
-            map[id] = { name: a.name, count: 0, today: 0 };
-        });
-        workers.forEach((w) => {
-            if (!w.agentId) return;
-            if (!map[w.agentId]) map[w.agentId] = { name: w.agentName ?? w.agentId, count: 0, today: 0 };
-            map[w.agentId].count += 1;
-            if (w.timestamp?.startsWith(today)) map[w.agentId].today += 1;
-        });
-        return Object.entries(map).map(([id, val]) => ({ id, ...val }));
-    }, [workers, today]);
-
-    // Category distribution for pie chart
-    const categoryData = useMemo(() => {
-        const cats: Record<string, number> = {};
-        workers.forEach((w) => { cats[w.role] = (cats[w.role] ?? 0) + 1; });
-        const colors = ["#f59e0b", "#3b82f6", "#10b981", "#8b5cf6", "#ef4444", "#ec4899"];
-        return Object.entries(cats).slice(0, 6).map(([label, value], i) => ({ label, value, color: colors[i % colors.length] }));
-    }, [workers]);
-
-    // Ad revenue: each ad shown every `adFrequency` profiles = ~₹0.50 per ad
-    const adRevenue = useMemo(() => {
-        const adsFired = Math.floor(workers.length / adFrequency);
-        return (adsFired * 0.5).toFixed(2);
-    }, [workers.length, adFrequency]);
-
-    // Reset on close
-    useEffect(() => {
-        if (!isOpen) {
-            setTimeout(() => {
-                setSelectedProfile(null);
-                setPw("");
-                setPwErr("");
-                setRole(null);
-                setAuthedName("");
-                setActiveTab("overview");
-            }, 400);
+    useEffect(() => { 
+        setWorkers(initialWorkers); 
+        if (role) {
+            fetchCustomers();
+            fetchActivities(true);
         }
-    }, [isOpen]);
+    }, [initialWorkers, role]);
 
-    // ── Handlers ──
-    const handleProfileClick = (profileId: "CEO_SUMIT" | "PTNR_01") => {
-        setSelectedProfile(profileId);
-        setPw("");
-        setPwErr("");
+    useEffect(() => {
+        if (!role) return;
+        const iv = setInterval(() => fetchActivities(false), 5000);
+        return () => clearInterval(iv);
+    }, [role]);
+
+    const playNotificationSound = () => {
+        try {
+            const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+            if (!AudioContext) return;
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(800, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0, ctx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.5);
+        } catch(e) {}
     };
 
+    const fetchCustomers = async () => {
+        try {
+            const res = await fetch('/api/customer');
+            const json = await res.json();
+            if (json.success) setCustomers(json.data);
+        } catch (e) { toast.error("Failed to sync customers"); }
+    };
+
+    const fetchActivities = async (initial = false) => {
+        try {
+            const res = await fetch('/api/activity');
+            const json = await res.json();
+            if (json.success) {
+                setActivities(prev => {
+                    if (!initial && prev.length > 0) {
+                        const prevIds = new Set(prev.map(a => a._id));
+                        const hasNew = json.data.some((a: any) => !prevIds.has(a._id));
+                        if (hasNew) playNotificationSound();
+                    }
+                    return json.data;
+                });
+            }
+        } catch (e) {}
+    };
+
+    const stats = useMemo(() => {
+        const total = workers.length;
+        const self = workers.filter(w => w.registeredBy === 'self' || !w.registeredBy).length;
+        const agent = workers.filter(w => w.registeredBy === 'agent').length;
+        return { total, self, agent, totalCustomers: customers.length };
+    }, [workers, customers]);
+
+    const filteredWorkers = useMemo(() => {
+        const query = searchQuery.toLowerCase();
+        return workers.filter(w => 
+            w.name.toLowerCase().includes(query) ||
+            (w.phone && w.phone.includes(query)) ||
+            (w.city && w.city.toLowerCase().includes(query))
+        );
+    }, [workers, searchQuery]);
+
+    const filteredCustomers = useMemo(() => {
+        const query = searchQuery.toLowerCase();
+        return customers.filter(c => 
+            c.role !== 'worker' && !c.email?.includes('@worker.temp') &&
+            (c.name.toLowerCase().includes(query) || 
+            c.email?.toLowerCase().includes(query))
+        );
+    }, [customers, searchQuery]);
+
+    // Handlers
     const handleLogin = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!selectedProfile) return;
-        const cred = CREDENTIALS[selectedProfile];
-        if (pw === cred.pass) {
+        const cred = selectedProfile ? CREDENTIALS[selectedProfile] : null;
+        if (cred && pw === cred.pass) {
             setRole(cred.role);
-            setAuthedName(cred.name);
-            setPwErr("");
+            setPw("");
+            toast.success(`Access Granted: Welcome back, ${cred.name}`);
         } else {
-            setPwErr("Incorrect password. Try again.");
+            setPwErr("Invalid Security Key");
         }
     };
 
-    const handleLogout = () => {
-        setRole(null);
-        setAuthedName("");
-        setSelectedProfile(null);
-        setPw("");
-        setPwErr("");
-        setActiveTab("overview");
+    const toggleWorkerVerify = async (id: any, val: boolean) => {
+        const res = await fetch(`/api/worker/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isVerified: !val })
+        });
+        if (res.ok) setWorkers(prev => prev.map(w => w.id === id ? { ...w, isVerified: !val } : w));
     };
 
-    const exportCSV = () => {
-        const header = "Name,Role,Phone,Rating,AgentID,AgentName,Timestamp\n";
-        const rows = workers
-            .map((w) => `"${w.name}","${w.role}","${role === "CEO" ? (w.phone ?? "") : maskPhone(w.phone)}","${w.rating.toFixed(1)}","${w.agentId ?? ""}","${w.agentName ?? ""}","${w.timestamp ?? ""}"`)
-            .join("\n");
-        const blob = new Blob([header + rows], { type: "text/csv" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url; a.download = `labourconnect_${today}.csv`; a.click();
-        URL.revokeObjectURL(url);
+    const blockWorker = async (id: any, currentState: boolean) => {
+        if (!isSumit) return toast.error("Higher permission required to block records");
+        const res = await fetch(`/api/worker/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isAvailable: !currentState })
+        });
+        if (res.ok) {
+            setWorkers(prev => prev.map(w => w.id === id ? { ...w, isAvailable: !currentState } : w));
+            toast.success(currentState ? "Worker Blocked" : "Worker Unblocked");
+        }
     };
 
-    // ── Theme helpers
-    const isCEO = role === "CEO";
-    const accentColor = isCEO ? "#f59e0b" : "#3b82f6";
-    const accentGlow = isCEO ? "rgba(245,158,11,0.4)" : "rgba(59,130,246,0.4)";
-    const accentGradient = isCEO
-        ? "linear-gradient(135deg,#f59e0b,#d97706)"
-        : "linear-gradient(135deg,#3b82f6,#2563eb)";
-    const borderColor = isCEO ? "rgba(245,158,11,0.3)" : "rgba(59,130,246,0.3)";
+    const deleteWorker = async (id: any) => {
+        if (!isSumit) return toast.error("Higher permission required to delete records");
+        if (!confirm("Permanently remove this worker from the system?")) return;
+        const res = await fetch(`/api/worker/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+            setWorkers(prev => prev.filter(w => w.id !== id));
+            toast.success("Worker removed permanently.");
+        }
+    };
 
-    // ── CEO-only tabs
-    const tabs: { id: ActiveTab; icon: React.ElementType; label: string; ceoOnly?: boolean }[] = [
-        { id: "overview", icon: BarChart3, label: "Overview" },
-        { id: "workers", icon: Users, label: "Workers" },
-        { id: "agents", icon: UserCheck, label: "Agents" },
-        { id: "traffic", icon: Activity, label: "Traffic", ceoOnly: true },
-        { id: "revenue", icon: DollarSign, label: "Revenue", ceoOnly: true },
-    ];
-    const visibleTabs = tabs.filter((t) => !t.ceoOnly || isCEO);
+    const toggleCustomerBlock = async (id: string, current: boolean) => {
+        if (!isSumit) return toast.error("Sumit Access required to block customers");
+        const res = await fetch(`/api/customer/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isBlocked: !current })
+        });
+        if (res.ok) {
+            setCustomers(prev => prev.map(c => c._id === id ? { ...c, isBlocked: !current } : c));
+            toast.success(current ? "Customer Unblocked" : "Customer Blocked");
+        }
+    };
 
-    return (
-        <AnimatePresence>
-            {isOpen && (
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-[300] flex items-center justify-center p-3 md:p-6"
-                    style={{ backdropFilter: "blur(20px)", background: "rgba(2,6,23,0.95)" }}
-                    onClick={onClose}
-                >
-                    <motion.div
-                        initial={{ scale: 0.88, opacity: 0, y: 30 }}
-                        animate={{ scale: 1, opacity: 1, y: 0 }}
-                        exit={{ scale: 0.88, opacity: 0, y: 20 }}
-                        transition={{ type: "spring", stiffness: 280, damping: 26 }}
-                        className="relative w-full max-w-5xl max-h-[92vh] rounded-2xl overflow-hidden flex flex-col"
-                        style={{
-                            background: "linear-gradient(160deg,rgba(10,15,40,0.99),rgba(2,6,23,1))",
-                            border: `1px solid ${borderColor}`,
-                            boxShadow: `0 0 100px ${accentGlow}, 0 30px 80px rgba(0,0,0,0.9)`,
-                        }}
-                        onClick={(e) => e.stopPropagation()}
+    const openEdit = (w: any) => {
+        setEditingWorker(w.id || w._id);
+        setEditForm({ name: w.name, role: w.role, phone: w.phone, price: w.price || 450, isVerified: w.isVerified || false });
+    };
+
+    const saveAdminEdit = async () => {
+        const p = toast.loading("Saving changes...");
+        const res = await fetch(`/api/worker/${editingWorker}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(editForm)
+        });
+        if (res.ok) {
+            setWorkers(prev => prev.map(w => (w.id === editingWorker || (w as any)._id === editingWorker) ? { ...w, ...editForm } : w));
+            setEditingWorker(null);
+            toast.dismiss(p);
+            toast.success("Worker updated successfully!");
+        } else {
+            toast.dismiss(p);
+            toast.error("Failed to update worker");
+        }
+    };
+
+    const DashboardUI = (
+        <div className={`flex flex-col h-full transition-colors duration-300 selection:bg-teal-500/30 ${isLight ? 'bg-[#F8FAFC] text-slate-900' : 'bg-[#020617] text-slate-200'}`}>
+            {/* Header */}
+            <div className={`px-8 py-6 border-b flex items-center justify-between backdrop-blur-md transition-colors ${isLight ? 'bg-white/90 border-slate-200 shadow-sm' : 'bg-slate-900/50 border-white/5'}`}>
+                <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${isLight ? 'bg-teal-50 text-teal-600 border-teal-200 shadow-inner' : 'bg-teal-500/10 text-teal-400 border-teal-500/20'}`}>
+                        <Shield size={24} />
+                    </div>
+                    <div>
+                        <h2 className={`text-xl font-black leading-none ${isLight ? 'text-slate-900' : 'text-white'}`}>Admin Control Center</h2>
+                        <p className={`text-[10px] uppercase tracking-[0.2em] mt-1 font-bold ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
+                            Logged in as: <span style={{ color: accent }}>{role} MODE</span>
+                        </p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-3">
+                    <button onClick={() => setAdminTheme(isLight ? 'dark' : 'light')} className={`p-2.5 rounded-xl border transition-all ${isLight ? 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 shadow-sm' : 'bg-white/5 text-slate-400 border-white/10 hover:text-white'}`}>
+                        {isLight ? <Moon size={18} /> : <Sun size={18} />}
+                    </button>
+                    <button onClick={() => setRole(null)} className={`p-2.5 rounded-xl border transition-all ${isLight ? 'bg-red-50 text-red-600 border-red-200 hover:bg-red-600 hover:text-white shadow-sm' : 'bg-red-500/10 text-red-500 border-red-500/20 hover:bg-red-500 hover:text-white'}`}>
+                        <LogOut size={18} />
+                    </button>
+                </div>
+            </div>
+
+            {/* Main Tabs */}
+            <div className={`flex gap-1 px-8 pt-6 border-b ${isLight ? 'border-slate-200 bg-slate-50/50' : 'border-transparent'}`}>
+                {[
+                    { id: "overview", label: "Overview", icon: BarChart3 },
+                    { id: "workers", label: "Worker Management", icon: Users },
+                    { id: "customers", label: "Customer Management", icon: UserCircle },
+                ].map(t => (
+                    <button
+                        key={t.id}
+                        onClick={() => setActiveTab(t.id as any)}
+                        className={`flex items-center gap-2 px-6 py-3 rounded-t-2xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                            activeTab === t.id 
+                            ? (isLight ? 'bg-white text-slate-900 border-t border-x border-slate-200 shadow-[0_-4px_6px_-2px_rgba(0,0,0,0.05)]' : 'bg-white/5 text-white') 
+                            : (isLight ? 'text-slate-500 hover:text-slate-900 border-transparent hover:bg-slate-100/50' : 'text-slate-500 hover:text-white border-transparent')
+                        }`}
                     >
-                        {/* Animated top bar */}
-                        <div
-                            className="h-1 w-full flex-shrink-0"
-                            style={{
-                                background: isCEO || !role
-                                    ? "linear-gradient(90deg,#f59e0b,#fbbf24,#d97706,#f59e0b)"
-                                    : "linear-gradient(90deg,#3b82f6,#60a5fa,#2563eb,#3b82f6)",
-                                backgroundSize: "200% auto",
-                                animation: "shimmer 3s linear infinite",
-                            }}
-                        />
+                        <t.icon size={14} style={{ color: activeTab === t.id ? accent : "inherit" }} /> 
+                        {t.label}
+                    </button>
+                ))}
+            </div>
 
-                        {/* Close button */}
-                        <button
-                            onClick={onClose}
-                            className="absolute top-4 right-4 z-20 w-8 h-8 rounded-lg flex items-center justify-center bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-all"
-                        >
-                            <X size={16} />
-                        </button>
-
-                        {/* ══════════════════════════════════════════════════════ */}
-                        {/* PHASE 1: PROFILE GATE                                 */}
-                        {/* ══════════════════════════════════════════════════════ */}
-                        {!role && !selectedProfile && (
-                            <motion.div
-                                key="profile-gate"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -20 }}
-                                className="flex flex-col items-center justify-center flex-1 p-10 gap-10"
-                            >
-                                <div className="text-center">
-                                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-5" style={{ background: "linear-gradient(135deg,#f59e0b,#3b82f6)", boxShadow: "0 0 30px rgba(245,158,11,0.3)" }}>
-                                        <Shield className="text-white" size={28} />
+            {/* Content Area */}
+            <div className={`flex-1 overflow-y-auto p-8 custom-scrollbar ${isLight ? 'bg-[#F8FAFC]' : 'bg-white/[0.02]'}`}>
+                <AnimatePresence mode="wait">
+                    {activeTab === "overview" && (
+                        <motion.div key="ov" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
+                            {/* TOP STATS ROW */}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div className={`p-8 rounded-[32px] border shadow-2xl relative overflow-hidden group ${isLight ? 'bg-white border-slate-200' : 'bg-slate-800/40 border-white/5'}`}>
+                                    <Users className="text-teal-500 mb-4" size={24} />
+                                    <h3 className={`text-5xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{stats.total}</h3>
+                                    <p className={`text-[10px] font-black uppercase tracking-widest mt-2 ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>Total Workers</p>
+                                    <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:opacity-10 transition-opacity text-teal-600">
+                                        <Users size={120} />
                                     </div>
-                                    <h2 className="text-3xl font-black text-white tracking-tight mb-2">Command Center</h2>
-                                    <p className="text-slate-400 text-sm">Select your profile to continue</p>
                                 </div>
-
-                                <div className="flex items-center gap-16 md:gap-24">
-                                    <ProfileAvatar
-                                        label="Sumit Shakya"
-                                        sublabel="CEO · God Mode"
-                                        emoji="👑"
-                                        glowColor="#f59e0b"
-                                        onClick={() => handleProfileClick("CEO_SUMIT")}
-                                    />
-                                    <div className="w-px h-24 bg-white/10" />
-                                    <ProfileAvatar
-                                        label="Abhishek"
-                                        sublabel="Partner · Limited Mode"
-                                        emoji="🤝"
-                                        glowColor="#3b82f6"
-                                        onClick={() => handleProfileClick("PTNR_01")}
-                                    />
+                                <div className={`p-8 rounded-[32px] border shadow-2xl relative overflow-hidden group ${isLight ? 'bg-white border-slate-200' : 'bg-slate-800/40 border-white/5'}`}>
+                                    <Activity className="text-blue-500 mb-4" size={24} />
+                                    <h3 className={`text-5xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{stats.self}</h3>
+                                    <p className={`text-[10px] font-black uppercase tracking-widest mt-2 ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>Registered by Self</p>
+                                    <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:opacity-10 transition-opacity text-blue-600">
+                                        <Activity size={120} />
+                                    </div>
                                 </div>
-
-                                <p className="text-slate-600 text-xs">Shift+A to open this panel</p>
-                            </motion.div>
-                        )}
-
-                        {/* ══════════════════════════════════════════════════════ */}
-                        {/* PHASE 2: PASSWORD INPUT                               */}
-                        {/* ══════════════════════════════════════════════════════ */}
-                        {!role && selectedProfile && (
-                            <motion.div
-                                key="password-gate"
-                                initial={{ opacity: 0, x: 40 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -40 }}
-                                className="flex flex-col items-center justify-center flex-1 p-10"
-                            >
-                                {/* Profile badge */}
-                                <motion.div
-                                    initial={{ scale: 0.7, opacity: 0 }}
-                                    animate={{ scale: 1, opacity: 1 }}
-                                    transition={{ type: "spring", stiffness: 300 }}
-                                    className="flex flex-col items-center gap-3 mb-8"
-                                >
-                                    <div
-                                        className="w-20 h-20 rounded-full flex items-center justify-center text-4xl border-2"
-                                        style={{
-                                            borderColor: selectedProfile === "CEO_SUMIT" ? "#f59e0b" : "#3b82f6",
-                                            boxShadow: `0 0 30px ${selectedProfile === "CEO_SUMIT" ? "rgba(245,158,11,0.5)" : "rgba(59,130,246,0.5)"}`,
-                                            background: "radial-gradient(circle at 35% 35%, rgba(255,255,255,0.1), rgba(0,0,0,0.5))",
-                                        }}
-                                    >
-                                        {selectedProfile === "CEO_SUMIT" ? "👑" : "🤝"}
+                                <div className={`p-8 rounded-[32px] border shadow-2xl relative overflow-hidden group ${isLight ? 'bg-white border-slate-200' : 'bg-slate-800/40 border-white/5'}`}>
+                                    <UserCheck className="text-purple-500 mb-4" size={24} />
+                                    <h3 className={`text-5xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{stats.agent}</h3>
+                                    <p className={`text-[10px] font-black uppercase tracking-widest mt-2 ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>Agent Registered</p>
+                                    <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:opacity-10 transition-opacity text-purple-600">
+                                        <UserCheck size={120} />
                                     </div>
-                                    <div className="text-center">
-                                        <p className="text-white font-bold">{CREDENTIALS[selectedProfile].name}</p>
-                                        <p className="text-xs mt-0.5" style={{ color: selectedProfile === "CEO_SUMIT" ? "#f59e0b" : "#3b82f6" }}>
-                                            {selectedProfile === "CEO_SUMIT" ? "God Mode" : "Limited Mode"}
-                                        </p>
-                                    </div>
-                                </motion.div>
-
-                                <form onSubmit={handleLogin} className="w-full max-w-xs flex flex-col gap-3">
-                                    <div className="relative">
-                                        <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-                                        <input
-                                            type="password"
-                                            value={pw}
-                                            onChange={(e) => setPw(e.target.value)}
-                                            placeholder="Enter password"
-                                            className="w-full pl-9 pr-4 py-3 bg-white/5 border rounded-xl text-white placeholder-slate-500 text-sm outline-none transition-all"
-                                            style={{ borderColor: pwErr ? "rgba(239,68,68,0.5)" : selectedProfile === "CEO_SUMIT" ? "rgba(245,158,11,0.3)" : "rgba(59,130,246,0.3)" }}
-                                            required
-                                            autoFocus
-                                        />
-                                    </div>
-                                    {pwErr && (
-                                        <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="text-red-400 text-xs text-center">
-                                            {pwErr}
-                                        </motion.p>
-                                    )}
-                                    <button
-                                        type="submit"
-                                        className="w-full py-3 rounded-xl text-white font-bold text-sm transition-all hover:scale-[1.03] hover:brightness-110"
-                                        style={{ background: selectedProfile === "CEO_SUMIT" ? "linear-gradient(135deg,#f59e0b,#d97706)" : "linear-gradient(135deg,#3b82f6,#2563eb)", boxShadow: `0 0 20px ${selectedProfile === "CEO_SUMIT" ? "rgba(245,158,11,0.35)" : "rgba(59,130,246,0.35)"}` }}
-                                    >
-                                        Unlock Access →
-                                    </button>
-                                    <button type="button" onClick={() => setSelectedProfile(null)} className="text-slate-500 text-xs hover:text-slate-300 transition-colors text-center mt-1">
-                                        ← Back to profiles
-                                    </button>
-                                </form>
-                            </motion.div>
-                        )}
-
-                        {/* ══════════════════════════════════════════════════════ */}
-                        {/* PHASE 3: MAIN DASHBOARD                               */}
-                        {/* ══════════════════════════════════════════════════════ */}
-                        {role && (
-                            <motion.div
-                                key="dashboard"
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                className="flex flex-col flex-1 min-h-0 overflow-hidden"
-                            >
-                                {/* Header */}
-                                <div className="flex items-center justify-between px-5 py-3 border-b flex-shrink-0" style={{ borderColor }}>
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0" style={{ background: accentGradient, boxShadow: `0 0 20px ${accentGlow}` }}>
-                                            {isCEO ? "👑" : "🤝"}
+                                </div>
+                            </div>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div className={`p-8 rounded-[32px] border ${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-slate-800/20 border-white/5'}`}>
+                                    <h4 className={`text-xs font-black uppercase tracking-widest mb-8 border-l-2 border-teal-500 pl-4 ${isLight ? 'text-slate-800' : 'text-slate-500'}`}>Platform Growth</h4>
+                                    <MiniLineChart data={[10, 40, 20, 80, 50, 90, 100]} color="#14b8a6" />
+                                </div>
+                                <div className={`p-8 rounded-[32px] border ${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-slate-800/20 border-white/5'}`}>
+                                    <h4 className={`text-xs font-black uppercase tracking-widest mb-8 border-l-2 border-blue-500 pl-4 ${isLight ? 'text-slate-800' : 'text-slate-500'}`}>Total Customers</h4>
+                                    <div className="flex items-center gap-6">
+                                        <div className={`w-16 h-16 rounded-3xl flex items-center justify-center border ${isLight ? 'bg-blue-50 text-blue-600 border-blue-200 shadow-inner' : 'bg-blue-500/10 text-blue-400 border-blue-500/20'}`}>
+                                            <UserCircle size={32} />
                                         </div>
                                         <div>
-                                            <p className="text-white font-black text-base leading-tight">
-                                                {isCEO ? "God Mode" : "Limited Mode"}
-                                            </p>
-                                            <p className="text-xs" style={{ color: accentColor }}>{authedName} · LabourConnect Admin</p>
+                                            <p className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{stats.totalCustomers}</p>
+                                            <p className={`text-[10px] font-bold uppercase ${isLight ? 'text-slate-500' : 'text-slate-600'}`}>Active Accounts</p>
                                         </div>
-                                        {isCEO && (
-                                            <div className="ml-2 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold" style={{ background: "rgba(245,158,11,0.15)", border: "1px solid rgba(245,158,11,0.3)", color: "#f59e0b" }}>
-                                                <Crown size={11} /> CEO
-                                            </div>
-                                        )}
-                                        {!isCEO && (
-                                            <div className="ml-2 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold" style={{ background: "rgba(59,130,246,0.15)", border: "1px solid rgba(59,130,246,0.3)", color: "#3b82f6" }}>
-                                                <Shield size={11} /> PARTNER
-                                            </div>
-                                        )}
                                     </div>
+                                </div>
+                            </div>
+
+                            {/* REAL TIME ACTIVITY LOG */}
+                            <div className={`p-8 rounded-[32px] border ${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-slate-800/20 border-white/5'}`}>
+                                <div className="flex items-center justify-between mb-8">
+                                    <h4 className={`text-xs font-black uppercase tracking-widest pl-4 border-l-2 border-emerald-500 ${isLight ? 'text-slate-900' : 'text-slate-400'}`}>Real-Time Activity Alerts</h4>
                                     <div className="flex items-center gap-2">
-                                        {isCEO && (
-                                            <button onClick={exportCSV} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all" style={{ background: "rgba(245,158,11,0.12)", border: "1px solid rgba(245,158,11,0.25)", color: "#f59e0b" }}>
-                                                <Download size={12} /> Export
-                                            </button>
-                                        )}
-                                        <button onClick={handleLogout} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-medium hover:bg-red-500/20 transition-all">
-                                            <LogOut size={12} /> Logout
-                                        </button>
+                                        <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                                        <span className={`text-[9px] font-black uppercase tracking-widest ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}>Live Server Link</span>
                                     </div>
                                 </div>
-
-                                {/* Tabs */}
-                                <div className="flex items-center gap-1 px-5 pt-3 pb-0 border-b flex-shrink-0" style={{ borderColor }}>
-                                    {visibleTabs.map(({ id, icon: Icon, label }) => (
-                                        <button
-                                            key={id}
-                                            onClick={() => setActiveTab(id)}
-                                            className="relative flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-xs font-semibold transition-all"
-                                            style={{
-                                                color: activeTab === id ? accentColor : "rgba(148,163,184,0.7)",
-                                                background: activeTab === id ? `${accentColor}15` : "transparent",
-                                                borderTop: activeTab === id ? `1px solid ${accentColor}50` : "1px solid transparent",
-                                                borderLeft: activeTab === id ? `1px solid ${accentColor}30` : "1px solid transparent",
-                                                borderRight: activeTab === id ? `1px solid ${accentColor}30` : "1px solid transparent",
-                                            }}
-                                        >
-                                            <Icon size={13} /> {label}
-                                            {activeTab === id && (
-                                                <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-0.5" style={{ background: accentColor }} />
+                                <div className="space-y-4 max-h-[300px] overflow-y-auto custom-scrollbar pr-4">
+                                    {activities.length === 0 ? (
+                                        <p className={`text-sm font-medium ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>No recent booking activity tracked.</p>
+                                    ) : activities.map((act) => {
+                                        const isNew = Date.now() - new Date(act.createdAt).getTime() < 10000;
+                                        return (
+                                        <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} key={act._id || Math.random()} className={`relative p-4 rounded-2xl flex items-start gap-4 border transition-all hover:scale-[1.01] overflow-hidden ${isNew ? (isLight ? 'bg-orange-50 border-orange-200 shadow-sm animate-pulse' : 'bg-orange-500/10 border-orange-500/20 animate-pulse') : (isLight ? 'bg-slate-50 border-slate-200 shadow-sm' : 'bg-slate-800/40 border-white/5')}`}>
+                                            <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ${isLight ? 'bg-emerald-50 text-emerald-600 border-emerald-200 shadow-sm' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
+                                                <Zap size={14} />
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className={`text-sm font-black leading-tight ${isLight ? 'text-slate-900' : 'text-slate-200'}`}>{act.message}</p>
+                                                <p className={`text-[10px] font-bold uppercase tracking-widest mt-1.5 ${isLight ? 'text-slate-400' : 'text-slate-600'}`}>{new Date(act.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                                            </div>
+                                            {isNew && (
+                                                <div className="absolute top-0 right-0 bg-orange-500 text-white text-[8px] font-black uppercase px-2 py-0.5 rounded-bl-lg flex items-center gap-1 leading-none shadow-sm">
+                                                    <div className="w-1 h-1 bg-white rounded-full animate-ping" /> New
+                                                </div>
                                             )}
-                                        </button>
-                                    ))}
+                                        </motion.div>
+                                    )})}
                                 </div>
+                            </div>
+                        </motion.div>
+                    )}
 
-                                {/* Tab content */}
-                                <div className="flex-1 overflow-y-auto p-5" style={{ scrollbarWidth: "thin", scrollbarColor: `${accentColor}30 transparent` }}>
-                                    <AnimatePresence mode="wait">
+                    {activeTab === "workers" && (
+                        <motion.div key="wr" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-6">
+                            <div className="relative">
+                                <Search className={`absolute left-6 top-1/2 -translate-y-1/2 ${isLight ? 'text-slate-400' : 'text-slate-500'}`} size={20} />
+                                <input 
+                                    type="text" 
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search workers by name, phone..." 
+                                    className={`w-full rounded-2xl px-14 py-5 outline-none transition-all font-bold border shadow-sm ${isLight ? 'bg-white border-slate-200 text-slate-900 focus:border-teal-500 focus:ring-4 ring-teal-500/10 placeholder:text-slate-400' : 'bg-white/5 border-white/10 text-white focus:border-teal-500/30'}`}
+                                />
+                            </div>
 
-                                        {/* ── OVERVIEW TAB ───────────────────────────────── */}
-                                        {activeTab === "overview" && (
-                                            <motion.div key="overview" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="space-y-5">
-                                                {/* Stat cards */}
-                                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                                    {[
-                                                        { label: "Total Workers", value: workers.length, icon: Users, color: accentColor },
-                                                        { label: "Today Joined", value: todayRegistrations, icon: Calendar, color: "#10b981" },
-                                                        { label: "Active Agents", value: agentStats.filter(a => a.count > 0).length, icon: UserCheck, color: "#8b5cf6" },
-                                                        { label: "With Phone", value: workers.filter(w => w.phone).length, icon: Phone, color: "#ec4899" },
-                                                    ].map((stat, i) => (
-                                                        <motion.div
-                                                            key={stat.label}
-                                                            initial={{ opacity: 0, scale: 0.88 }}
-                                                            animate={{ opacity: 1, scale: 1 }}
-                                                            transition={{ delay: i * 0.07 }}
-                                                            className="p-4 rounded-2xl border"
-                                                            style={{ border: `1px solid ${stat.color}25`, background: `linear-gradient(135deg,${stat.color}12,${stat.color}05)` }}
+                            <div className={`rounded-[32px] border overflow-hidden ${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-slate-800/20 border-white/5'}`}>
+                                <table className="w-full text-left">
+                                    <thead className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'bg-slate-50 text-slate-500 border-b border-slate-200' : 'bg-white/5 text-slate-500'}`}>
+                                        <tr>
+                                            <th className="px-8 py-6">Professional</th>
+                                            <th className="px-8 py-6">Identity Link</th>
+                                            <th className="px-8 py-6">Status</th>
+                                            <th className="px-8 py-6 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className={`divide-y ${isLight ? 'divide-slate-100' : 'divide-white/5'}`}>
+                                        {filteredWorkers.map(w => (
+                                            <tr key={w.id} className={`transition-colors group ${isLight ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
+                                                <td className="px-8 py-6">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black border ${isLight ? 'bg-teal-50 text-teal-600 border-teal-100' : 'bg-slate-800 text-teal-400 border-white/5'}`}>
+                                                            {w.name.charAt(0)}
+                                                        </div>
+                                                        <div>
+                                                            <p className={`font-black text-sm ${isLight ? 'text-slate-900' : 'text-white'}`}>{w.name}</p>
+                                                            <p className={`text-[10px] font-black uppercase ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>{w.role}</p>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className={`px-8 py-6 font-mono text-xs ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                                                    <span className={`font-black italic tracking-widest ${isLight ? 'text-primary' : 'text-primary'}`}>
+                                                        {isSumit ? w.phone : `XXXXX-${w.phone?.slice(-3) || '123'}`}
+                                                    </span>
+                                                </td>
+                                                <td className="px-8 py-6">
+                                                    <div className="flex items-center gap-3">
+                                                        <button 
+                                                            onClick={() => toggleWorkerVerify(w.id, !!w.isVerified)}
+                                                            className={`w-12 h-6 rounded-full relative transition-all border shadow-inner ${w.isVerified ? 'bg-teal-500 border-teal-600' : (isLight ? 'bg-slate-200 border-slate-300' : 'bg-slate-700 border-white/10')}`}
                                                         >
-                                                            <stat.icon size={18} style={{ color: stat.color }} className="mb-2" />
-                                                            <p className="text-3xl font-black text-white">{stat.value}</p>
-                                                            <p className="text-slate-500 text-xs mt-1">{stat.label}</p>
-                                                        </motion.div>
-                                                    ))}
-                                                </div>
-
-                                                {/* CEO-only: live visitor + traffic mini-preview */}
-                                                {isCEO && (
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                        <div className="p-4 rounded-2xl border" style={{ border: `1px solid ${accentColor}25`, background: `${accentColor}08` }}>
-                                                            <div className="flex items-center justify-between mb-3">
-                                                                <div className="flex items-center gap-2">
-                                                                    <Radio size={14} style={{ color: accentColor }} />
-                                                                    <p className="text-white font-bold text-sm">Live Visitors</p>
-                                                                </div>
-                                                                <span className="flex items-center gap-1 text-xs font-semibold text-green-400">
-                                                                    <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" /> LIVE
-                                                                </span>
-                                                            </div>
-                                                            <p className="text-4xl font-black" style={{ color: accentColor }}>{liveVisitors}</p>
-                                                            <p className="text-slate-500 text-xs mt-1">Active right now</p>
-                                                        </div>
-                                                        <div className="p-4 rounded-2xl border" style={{ border: `1px solid #8b5cf625`, background: "#8b5cf608" }}>
-                                                            <div className="flex items-center gap-2 mb-3">
-                                                                <Eye size={14} className="text-purple-400" />
-                                                                <p className="text-white font-bold text-sm">Total Page Views</p>
-                                                            </div>
-                                                            <p className="text-4xl font-black text-purple-400">{totalPageViews.toLocaleString()}</p>
-                                                            <p className="text-slate-500 text-xs mt-1">All time views</p>
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                {/* Category Distribution */}
-                                                <div className="p-4 rounded-2xl border" style={{ border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)" }}>
-                                                    <div className="flex items-center gap-2 mb-4">
-                                                        <PieChart size={14} className="text-slate-400" />
-                                                        <p className="text-white font-bold text-sm">Category Distribution</p>
-                                                    </div>
-                                                    {categoryData.length > 0 ? (
-                                                        <PieSlice slices={categoryData} />
-                                                    ) : (
-                                                        <p className="text-slate-600 text-xs text-center py-4">No worker data yet</p>
-                                                    )}
-                                                </div>
-                                            </motion.div>
-                                        )}
-
-                                        {/* ── WORKERS TAB ────────────────────────────────── */}
-                                        {activeTab === "workers" && (
-                                            <motion.div key="workers" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}>
-                                                <div className="overflow-x-auto rounded-xl border" style={{ borderColor }}>
-                                                    <table className="w-full text-sm">
-                                                        <thead>
-                                                            <tr style={{ background: `${accentColor}08`, borderBottom: `1px solid ${borderColor}` }}>
-                                                                {["Name", "Role", "Phone", "Rating", "Agent", "Registered"].map((h) => (
-                                                                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider whitespace-nowrap" style={{ color: accentColor }}>
-                                                                        {h}
-                                                                    </th>
-                                                                ))}
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {workers.length === 0 ? (
-                                                                <tr><td colSpan={6} className="px-4 py-10 text-center text-slate-500">No registered workers yet.</td></tr>
-                                                            ) : (
-                                                                [...workers].reverse().map((w, i) => (
-                                                                    <motion.tr
-                                                                        key={w.id}
-                                                                        initial={{ opacity: 0, x: -10 }}
-                                                                        animate={{ opacity: 1, x: 0 }}
-                                                                        transition={{ delay: i * 0.04 }}
-                                                                        className="border-b border-white/5 hover:bg-white/5 transition-colors"
-                                                                    >
-                                                                        <td className="px-4 py-3 text-white font-medium whitespace-nowrap">{w.name}</td>
-                                                                        <td className="px-4 py-3 text-slate-400 whitespace-nowrap">{w.role}</td>
-                                                                        <td className="px-4 py-3 font-mono whitespace-nowrap">
-                                                                            {w.phone ? (
-                                                                                <span
-                                                                                    className="px-2 py-0.5 rounded text-xs"
-                                                                                    style={{
-                                                                                        color: accentColor,
-                                                                                        background: `${accentColor}15`,
-                                                                                        border: `1px solid ${accentColor}30`,
-                                                                                    }}
-                                                                                >
-                                                                                    {isCEO ? w.phone : maskPhone(w.phone)}
-                                                                                </span>
-                                                                            ) : <span className="text-slate-600 text-xs">—</span>}
-                                                                        </td>
-                                                                        <td className="px-4 py-3">
-                                                                            <span className="flex items-center gap-1 text-yellow-400">
-                                                                                <Star size={11} className="fill-yellow-400" /> {w.rating.toFixed(1)}
-                                                                            </span>
-                                                                        </td>
-                                                                        <td className="px-4 py-3 text-slate-400 text-xs whitespace-nowrap">
-                                                                            {w.agentName ? `${w.agentName} (${w.agentId})` : <span className="text-slate-600">Public</span>}
-                                                                        </td>
-                                                                        <td className="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">
-                                                                            {w.timestamp ? new Date(w.timestamp).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}
-                                                                        </td>
-                                                                    </motion.tr>
-                                                                ))
-                                                            )}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                                {!isCEO && (
-                                                    <div className="mt-3 flex items-center gap-2 px-3 py-2 rounded-xl text-xs" style={{ background: "rgba(59,130,246,0.08)", border: "1px solid rgba(59,130,246,0.2)", color: "#60a5fa" }}>
-                                                        <Lock size={11} /> Read-only mode · Phone numbers masked · Edit & Delete disabled
-                                                    </div>
-                                                )}
-                                            </motion.div>
-                                        )}
-
-                                        {/* ── AGENTS TAB ─────────────────────────────────── */}
-                                        {activeTab === "agents" && (
-                                            <motion.div key="agents" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="space-y-3">
-                                                {agentStats.map((agent, i) => (
-                                                    <motion.div
-                                                        key={agent.id}
-                                                        initial={{ opacity: 0, x: -16 }}
-                                                        animate={{ opacity: 1, x: 0 }}
-                                                        transition={{ delay: i * 0.07 }}
-                                                        className="flex items-center justify-between p-4 rounded-xl border transition-all"
-                                                        style={{ border: `1px solid ${accentColor}15`, background: `${accentColor}06` }}
-                                                    >
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: `${accentColor}20`, border: `1px solid ${accentColor}30` }}>
-                                                                <Users size={16} style={{ color: accentColor }} />
-                                                            </div>
-                                                            <div>
-                                                                <p className="text-white font-semibold text-sm">{agent.name}</p>
-                                                                <p className="text-slate-500 text-xs font-mono">{agent.id}</p>
-                                                            </div>
-                                                        </div>
-                                                        <div className="flex items-center gap-6 text-right">
-                                                            <div>
-                                                                <p className="text-green-400 font-black text-lg">{agent.today}</p>
-                                                                <p className="text-slate-500 text-xs">Today</p>
-                                                            </div>
-                                                            <div>
-                                                                <p className="text-white font-black text-lg">{agent.count}</p>
-                                                                <p className="text-slate-500 text-xs">Total</p>
-                                                            </div>
-                                                        </div>
-                                                    </motion.div>
-                                                ))}
-                                                {agentStats.length === 0 && <p className="text-slate-500 text-sm text-center py-8">No agent data yet.</p>}
-                                            </motion.div>
-                                        )}
-
-                                        {/* ── TRAFFIC TAB (CEO ONLY) ──────────────────────── */}
-                                        {activeTab === "traffic" && isCEO && (
-                                            <motion.div key="traffic" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="space-y-5">
-                                                <div className="grid grid-cols-2 gap-4">
-                                                    {[
-                                                        { label: "Live Visitors", val: liveVisitors, color: "#f59e0b", icon: Radio },
-                                                        { label: "Total Page Views", val: totalPageViews.toLocaleString(), color: "#8b5cf6", icon: Eye },
-                                                    ].map(({ label, val, color, icon: Icon }) => (
-                                                        <div key={label} className="p-4 rounded-2xl border" style={{ border: `1px solid ${color}25`, background: `${color}08` }}>
-                                                            <Icon size={16} style={{ color }} className="mb-2" />
-                                                            <p className="text-3xl font-black" style={{ color }}>{val}</p>
-                                                            <p className="text-slate-500 text-xs mt-1">{label}</p>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                                <div className="p-4 rounded-2xl border" style={{ border: `1px solid ${accentColor}20`, background: `${accentColor}05` }}>
-                                                    <div className="flex items-center justify-between mb-4">
-                                                        <p className="text-white font-bold text-sm flex items-center gap-2"><Activity size={14} style={{ color: accentColor }} /> 7-Day Traffic</p>
-                                                        <span className="text-xs text-slate-500">Views / day</span>
-                                                    </div>
-                                                    <LineChart data={trafficData} color={accentColor} />
-                                                    <div className="flex justify-between text-slate-600 text-xs mt-2">
-                                                        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => <span key={d}>{d}</span>)}
-                                                    </div>
-                                                </div>
-                                            </motion.div>
-                                        )}
-
-                                        {/* ── REVENUE TAB (CEO ONLY) ──────────────────────── */}
-                                        {activeTab === "revenue" && isCEO && (
-                                            <motion.div key="revenue" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="space-y-5">
-                                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                                    {[
-                                                        { label: "Ad Revenue (Est.)", val: `₹${adRevenue}`, sub: "from profile views", color: accentColor },
-                                                        { label: "Ads Triggered", val: Math.floor(workers.length / adFrequency), sub: `every ${adFrequency} profiles`, color: "#10b981" },
-                                                        { label: "Ad Frequency", val: `1 / ${adFrequency}`, sub: "set by slider below", color: "#8b5cf6" },
-                                                    ].map(({ label, val, sub, color }) => (
-                                                        <div key={label} className="p-4 rounded-2xl border" style={{ border: `1px solid ${color}25`, background: `${color}08` }}>
-                                                            <DollarSign size={16} style={{ color }} className="mb-2" />
-                                                            <p className="text-3xl font-black" style={{ color }}>{val}</p>
-                                                            <p className="text-slate-400 text-xs mt-1 font-medium">{label}</p>
-                                                            <p className="text-slate-600 text-xs">{sub}</p>
-                                                        </div>
-                                                    ))}
-                                                </div>
-
-                                                {/* Ad Frequency Slider */}
-                                                <div className="p-5 rounded-2xl border" style={{ border: `1px solid ${accentColor}25`, background: `${accentColor}06` }}>
-                                                    <div className="flex items-center justify-between mb-4">
-                                                        <div className="flex items-center gap-2">
-                                                            <Sliders size={15} style={{ color: accentColor }} />
-                                                            <p className="text-white font-bold text-sm">Ad Frequency Control</p>
-                                                        </div>
-                                                        <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: `${accentColor}20`, color: accentColor }}>
-                                                            Every {adFrequency} profiles
+                                                            <motion.div animate={{ x: w.isVerified ? 24 : 4 }} className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-md" />
+                                                        </button>
+                                                        <span className={`text-[10px] font-black uppercase tracking-widest ${w.isVerified ? 'text-teal-600' : (isLight ? 'text-slate-400' : 'text-slate-600')}`}>
+                                                            {w.isVerified ? 'Verified' : 'Pending'}
                                                         </span>
                                                     </div>
-                                                    <input
-                                                        type="range"
-                                                        min={1}
-                                                        max={15}
-                                                        step={1}
-                                                        value={adFrequency}
-                                                        onChange={(e) => setAdFrequency(Number(e.target.value))}
-                                                        className="w-full h-2 rounded-full outline-none appearance-none cursor-pointer"
-                                                        style={{
-                                                            background: `linear-gradient(to right, ${accentColor} ${(adFrequency / 15) * 100}%, rgba(255,255,255,0.1) ${(adFrequency / 15) * 100}%)`,
-                                                        }}
-                                                    />
-                                                    <div className="flex justify-between text-slate-600 text-xs mt-2">
-                                                        <span>1 (Aggressive)</span>
-                                                        <span>5 (Balanced)</span>
-                                                        <span>15 (Minimal)</span>
+                                                </td>
+                                                <td className="px-8 py-6 text-right">
+                                                    <div className="flex justify-end gap-2 opacity-50 group-hover:opacity-100 transition-opacity">
+                                                        <button onClick={() => openEdit(w)} className={`p-2.5 rounded-xl border transition-all hover:scale-105 ${isLight ? 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-600 hover:text-white' : 'bg-blue-500/10 text-blue-500 border-blue-500/20 hover:bg-blue-500 hover:text-white'}`}><Edit size={16} /></button>
+                                                        {isSumit && (
+                                                            <>
+                                                                <button onClick={()=>blockWorker(w.id, !!w.isAvailable)} className={`p-2.5 rounded-xl border transition-all hover:scale-105 ${w.isAvailable ? (isLight ? 'bg-orange-50 text-orange-600 border-orange-200 hover:bg-orange-600 hover:text-white' : 'bg-orange-500/10 text-orange-500 border-orange-500/20 hover:bg-orange-500 hover:text-white') : (isLight ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-slate-800 text-slate-400 border-slate-700')}`}><Ban size={16} /></button>
+                                                                <button onClick={()=>deleteWorker(w.id)} className={`p-2.5 rounded-xl border transition-all hover:scale-105 ${isLight ? 'bg-red-50 text-red-600 border-red-200 hover:bg-red-600 hover:text-white' : 'bg-red-500/10 text-red-500 border-red-500/20 hover:bg-red-500 hover:text-white'}`}><Trash2 size={16} /></button>
+                                                            </>
+                                                        )}
                                                     </div>
-                                                </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </motion.div>
+                    )}
 
-                                                {/* Revenue chart */}
-                                                <div className="p-4 rounded-2xl border" style={{ border: `1px solid ${accentColor}20`, background: `${accentColor}05` }}>
-                                                    <p className="text-white font-bold text-sm flex items-center gap-2 mb-4">
-                                                        <TrendingUp size={14} style={{ color: accentColor }} /> 7-Day Revenue Trend
-                                                    </p>
-                                                    <LineChart data={revenueData} color={accentColor} />
-                                                    <div className="flex justify-between text-slate-600 text-xs mt-2">
-                                                        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => <span key={d}>{d}</span>)}
+                    {activeTab === "customers" && (
+                        <motion.div key="cs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-6">
+                            <div className="relative">
+                                <Search className={`absolute left-6 top-1/2 -translate-y-1/2 ${isLight ? 'text-slate-400' : 'text-slate-500'}`} size={20} />
+                                <input 
+                                    type="text" 
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search customers by name, email..." 
+                                    className={`w-full rounded-2xl px-14 py-5 outline-none transition-all font-bold border shadow-sm ${isLight ? 'bg-white border-slate-200 text-slate-900 focus:border-teal-500 focus:ring-4 ring-teal-500/10 placeholder:text-slate-400' : 'bg-white/5 border-white/10 text-white focus:border-teal-500/30'}`}
+                                />
+                            </div>
+
+                            <div className={`rounded-[32px] border overflow-hidden ${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-slate-800/20 border-white/5'}`}>
+                                <table className="w-full text-left">
+                                    <thead className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'bg-slate-50 text-slate-500 border-b border-slate-200' : 'bg-white/5 text-slate-500'}`}>
+                                        <tr>
+                                            <th className="px-8 py-6">Customer Profile</th>
+                                            <th className="px-8 py-6">System Status</th>
+                                            <th className="px-8 py-6 text-right">Administrative</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className={`divide-y ${isLight ? 'divide-slate-100' : 'divide-white/5'}`}>
+                                        {filteredCustomers.map(c => (
+                                            <tr key={c._id} className={`transition-colors group ${isLight ? 'hover:bg-slate-50' : 'hover:bg-white/5'}`}>
+                                                <td className="px-8 py-6">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${isLight ? 'bg-slate-100 text-slate-400 border-slate-200' : 'bg-slate-800 text-slate-500 border-white/5'}`}>
+                                                            <UserCircle size={20} />
+                                                        </div>
+                                                        <div>
+                                                            <p className={`font-black text-sm ${isLight ? 'text-slate-900' : 'text-white'}`}>{c.name}</p>
+                                                            <p className={`text-[10px] font-bold uppercase tracking-widest mt-1 ${isLight ? 'text-slate-500' : 'opacity-40'}`}>{c.email || 'No Email'}</p>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </motion.div>
-                                        )}
-
-                                    </AnimatePresence>
+                                                </td>
+                                                <td className="px-8 py-6">
+                                                     <div className={`flex items-center gap-2 text-[9px] font-black uppercase ${c.isBlocked ? 'text-red-600' : 'text-green-600'}`}>
+                                                        <div className={`w-2 h-2 rounded-full shadow-sm ${c.isBlocked ? 'bg-red-500' : 'bg-green-500'}`} />
+                                                        {c.isBlocked ? 'Blocked Account' : 'Active Account'}
+                                                     </div>
+                                                </td>
+                                                <td className="px-8 py-6 text-right">
+                                                    {isSumit ? (
+                                                        <div className="flex justify-end gap-2 opacity-50 group-hover:opacity-100 transition-opacity">
+                                                            <button onClick={() => toggleCustomerBlock(c._id, c.isBlocked)} className={`p-2.5 rounded-xl border transition-all hover:scale-105 ${c.isBlocked ? (isLight ? 'bg-green-50 text-green-600 border-green-200 hover:bg-green-600 hover:text-white' : 'bg-green-500/10 text-green-500 border-green-500/20') : (isLight ? 'bg-orange-50 text-orange-600 border-orange-200 hover:bg-orange-600 hover:text-white' : 'bg-orange-500/10 text-orange-500 border-orange-500/20')}`}>
+                                                                <Ban size={16} />
+                                                            </button>
+                                                            <button className={`p-2.5 rounded-xl border transition-all hover:scale-105 ${isLight ? 'bg-red-50 text-red-600 border-red-200 hover:bg-red-600 hover:text-white' : 'bg-red-500/10 text-red-500 border-red-500/20'}`}><Trash2 size={16} /></button>
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Restricted</span>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
+            
+            {/* Admin Edit Modal */}
+            <AnimatePresence>
+                {editingWorker && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className={`w-full max-w-md p-6 rounded-3xl shadow-2xl relative ${isLight ? 'bg-white' : 'bg-slate-900 border border-white/10'}`}>
+                            <button onClick={() => setEditingWorker(null)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                                <X size={20} />
+                            </button>
+                            <h3 className={`text-xl font-black mb-4 ${isLight ? 'text-slate-900' : 'text-white'}`}>Edit Worker Profile</h3>
+                            
+                            <div className="space-y-4">
+                                <div>
+                                    <label className={`text-[10px] font-black uppercase tracking-widest block mb-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Full Name</label>
+                                    <input type="text" value={editForm.name} onChange={e => setEditForm({...editForm, name: e.target.value})} className={`w-full rounded-xl px-4 py-3 outline-none border focus:border-blue-500 ${isLight ? 'bg-slate-50' : 'bg-slate-800 border-white/5 text-white'}`} />
                                 </div>
-                            </motion.div>
-                        )}
+                                <div>
+                                    <label className={`text-[10px] font-black uppercase tracking-widest block mb-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Profession</label>
+                                    <input type="text" value={editForm.role} onChange={e => setEditForm({...editForm, role: e.target.value})} className={`w-full rounded-xl px-4 py-3 outline-none border focus:border-blue-500 ${isLight ? 'bg-slate-50' : 'bg-slate-800 border-white/5 text-white'}`} />
+                                </div>
+                                <div>
+                                    <label className={`text-[10px] font-black uppercase tracking-widest block mb-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Phone</label>
+                                    <input type="text" value={editForm.phone} onChange={e => setEditForm({...editForm, phone: e.target.value})} className={`w-full rounded-xl px-4 py-3 outline-none border focus:border-blue-500 ${isLight ? 'bg-slate-50' : 'bg-slate-800 border-white/5 text-white'}`} />
+                                </div>
+                                <div>
+                                    <label className={`text-[10px] font-black uppercase tracking-widest block mb-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Verification Status</label>
+                                    <div className="flex items-center gap-3 mt-2">
+                                        <button onClick={() => setEditForm({...editForm, isVerified: !editForm.isVerified})} className={`w-12 h-6 rounded-full relative transition-all border ${editForm.isVerified ? 'bg-teal-500 border-teal-600' : 'bg-slate-300 border-slate-400'}`}>
+                                            <motion.div animate={{ x: editForm.isVerified ? 24 : 4 }} className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-md" />
+                                        </button>
+                                        <span className={`text-xs font-bold ${editForm.isVerified ? 'text-green-600' : 'text-slate-500'}`}>{editForm.isVerified ? "Verified User" : "Unverified"}</span>
+                                    </div>
+                                </div>
+                                <button onClick={saveAdminEdit} className="w-full mt-4 py-3 rounded-xl bg-blue-600 text-white font-black uppercase text-xs hover:bg-blue-700 tracking-widest">
+                                    Save Changes
+                                </button>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+        </div>
+    );
+
+    const LoginUI = (
+        <div className="flex-1 flex flex-col items-center justify-center p-12 text-center bg-slate-950">
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-full max-w-sm">
+                {!selectedProfile ? (
+                    <>
+                        <div className="w-20 h-20 bg-teal-500/20 rounded-[32px] flex items-center justify-center mx-auto mb-8 text-teal-500 shadow-2xl shadow-teal-500/20 border border-teal-500/30">
+                            <Shield size={40} />
+                        </div>
+                        <h2 className="text-4xl font-black text-white mb-2 tracking-tighter">Command Center</h2>
+                        <p className="text-slate-500 font-medium mb-12">Authorized Personnel Only</p>
+                        <div className="grid grid-cols-2 gap-6">
+                            <button onClick={() => setSelectedProfile("SUMIT")} className="p-6 rounded-3xl bg-white/5 border border-white/10 hover:border-teal-500/50 transition-all text-center group shadow-xl">
+                                <div className="text-4xl mb-2 group-hover:scale-110 transition-transform">⚡</div>
+                                <p className="text-white font-bold text-xs uppercase tracking-widest">Sumit</p>
+                            </button>
+                            <button onClick={() => setSelectedProfile("ABHISHEK")} className="p-6 rounded-3xl bg-white/5 border border-white/10 hover:border-blue-500/50 transition-all text-center group shadow-xl">
+                                <div className="text-4xl mb-2 group-hover:scale-110 transition-transform">📊</div>
+                                <p className="text-white font-bold text-xs uppercase tracking-widest">Abhishek</p>
+                            </button>
+                        </div>
+                    </>
+                ) : (
+                    <form onSubmit={handleLogin} className="space-y-6">
+                        <div className="w-24 h-24 mx-auto rounded-full border-4 flex items-center justify-center text-4xl shadow-2xl" style={{ borderColor: accent }}>
+                            {selectedProfile === "SUMIT" ? "⚡" : "📊"}
+                        </div>
+                        <h3 className="text-2xl font-black text-white uppercase tracking-widest">{selectedProfile}</h3>
+                        <div className="relative">
+                            <Lock size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-500" />
+                            <input 
+                                type="password" 
+                                value={pw} 
+                                onChange={e => setPw(e.target.value)} 
+                                placeholder="Security Code" 
+                                className="w-full bg-white/5 border border-white/10 rounded-2xl pl-14 pr-6 py-5 text-white text-center text-2xl outline-none focus:border-teal-500/50" 
+                                autoFocus 
+                            />
+                        </div>
+                        {pwErr && <p className="text-red-500 font-bold text-xs animate-shake">{pwErr}</p>}
+                        <button type="submit" className="w-full py-5 rounded-2xl font-black uppercase tracking-widest text-white shadow-2xl hover:scale-[1.02] active:scale-95 transition-all" style={{ background: `linear-gradient(135deg, ${accent}, #1e293b)`, boxShadow: `0 20px 40px -10px ${accent}40` }}>
+                            Establish Session
+                        </button>
+                        <button type="button" onClick={() => setSelectedProfile(null)} className="flex items-center gap-2 mx-auto mt-4 text-slate-500 text-[10px] font-black uppercase tracking-widest hover:text-white transition-colors">
+                            <ArrowLeft size={12} /> Re-route Matrix
+                        </button>
+                    </form>
+                )}
+            </motion.div>
+        </div>
+    );
+
+    if (isOpen !== undefined) {
+        return (
+            <AnimatePresence>
+                {isOpen && (
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-950/95 backdrop-blur-xl" onClick={onClose}>
+                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative w-full max-w-7xl h-[90vh] bg-slate-900 rounded-[40px] overflow-hidden border border-white/10 shadow-[0_0_100px_rgba(0,0,0,0.8)]" onClick={e => e.stopPropagation()}>
+                            {!role ? LoginUI : DashboardUI}
+                            <button onClick={onClose} className="absolute top-8 right-8 text-slate-500 hover:text-white transition-colors z-[100]"><X size={24} /></button>
+                        </motion.div>
                     </motion.div>
-                </motion.div>
-            )}
-        </AnimatePresence>
+                )}
+            </AnimatePresence>
+        );
+    }
+
+    return (
+        <div className="min-h-screen bg-slate-950 text-foreground overflow-hidden">
+            {!role ? LoginUI : DashboardUI}
+        </div>
     );
 }
