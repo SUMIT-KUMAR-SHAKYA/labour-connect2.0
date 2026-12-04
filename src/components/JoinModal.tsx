@@ -94,7 +94,7 @@ export default function JoinModal({
             setTimeout(() => { 
                 reset(); 
                 onClose(); 
-                router.push('/search');
+                router.push('/find-workers');
             }, 2000);
 
         } catch (err: any) {

@@ -5,7 +5,8 @@ import { ArrowRight, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
-import DarkVeil from "./DarkVeil";
+import dynamic from "next/dynamic";
+const DarkVeil = dynamic(() => import("./DarkVeil"), { ssr: false });
 import { useLanguage } from "@/context/LanguageContext";
 
 interface HeroProps {
@@ -21,7 +22,7 @@ export default function Hero({ onJoinNow }: HeroProps) {
     const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (searchQuery.trim()) {
-            router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+            router.push(`/find-workers?query=${encodeURIComponent(searchQuery.trim())}`);
         }
     };
 
@@ -96,7 +97,7 @@ export default function Hero({ onJoinNow }: HeroProps) {
                     className="flex flex-col sm:flex-row gap-4 justify-center items-center relative z-50 pointer-events-auto mb-16"
                 >
                     <Link
-                        href="/search"
+                        href="/find-workers"
                         className="flex items-center justify-center gap-2 bg-slate-900 dark:bg-teal-500 text-white dark:text-slate-900 px-8 py-3.5 rounded-xl font-bold text-base transition-all hover:scale-[1.02] shadow-xl shadow-primary/20"
                     >
                         <Search size={18} />

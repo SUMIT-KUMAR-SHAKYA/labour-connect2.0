@@ -23,7 +23,7 @@ export default function Navbar({ darkMode, toggleDark, onJoinNow, onPublicJoin }
     const [notifCount, setNotifCount] = useState(0);
     const router = useRouter();
     const pathname = usePathname();
-    const { lang, openPopup } = useLanguage();
+    const { lang, openPopup, t } = useLanguage();
     const { user } = useAuth();
     const [dropdownOpen, setDropdownOpen] = useState(false);
 
@@ -52,11 +52,12 @@ export default function Navbar({ darkMode, toggleDark, onJoinNow, onPublicJoin }
     }, []);
 
     const navLinks = [
-        { label: "Find Workers", href: "/search" },
-        { label: "Categories", href: "/#categories" },
+        { label: t("nav_find_workers"), href: "/find-workers" },
+        { label: t("nav_categories"), href: "/#categories" },
         { label: "Pricing", href: "/pricing" },
         { label: "Contact", href: "/contact" },
     ];
+
 
     return (
         <motion.header
@@ -168,7 +169,7 @@ export default function Navbar({ darkMode, toggleDark, onJoinNow, onPublicJoin }
                         className="hidden sm:flex items-center gap-2 btn-shimmer px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all active:scale-95 bg-slate-900 text-white dark:bg-teal-500 dark:text-slate-900 shadow-xl shadow-primary/20"
                     >
                         <Zap size={14} fill="currentColor" />
-                        Join Now
+                        {t("join_now")}
                     </button>
 
                     {/* Mobile Toggle */}
@@ -205,13 +206,13 @@ export default function Navbar({ darkMode, toggleDark, onJoinNow, onPublicJoin }
                                 onClick={() => { setMobileOpen(false); openPopup(); }}
                                 className="w-full flex items-center justify-center gap-3 bg-muted py-4 rounded-2xl font-black uppercase tracking-widest"
                             >
-                                <Globe size={20} /> Change Language
+                                <Globe size={20} /> {t("nav_change_lang")}
                             </button>
                             <button
                                 onClick={() => { setMobileOpen(false); onJoinNow(); }}
                                 className="w-full bg-primary text-white py-4 rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-primary/20 mt-2"
                             >
-                                Get Started
+                                {t("nav_get_started")}
                             </button>
                         </div>
                     </motion.div>

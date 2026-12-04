@@ -1,3 +1,4 @@
+@import 'leaflet/dist/leaflet.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -50,6 +51,43 @@ body {
     color: var(--foreground);
     overflow-x: hidden;
 }
+
+/* Indic Script Typography & Line Height (prevents matra clipping & text overlap) */
+[data-lang="hi"],
+[data-lang="mr"] {
+    font-family: var(--font-devanagari), var(--font-jakarta), sans-serif;
+}
+
+[data-lang="bn"] {
+    font-family: var(--font-bengali), var(--font-jakarta), sans-serif;
+}
+
+[data-lang="gu"] {
+    font-family: var(--font-gujarati), var(--font-jakarta), sans-serif;
+}
+
+[data-lang="ta"] {
+    font-family: var(--font-tamil), var(--font-jakarta), sans-serif;
+}
+
+[data-lang="te"] {
+    font-family: var(--font-telugu), var(--font-jakarta), sans-serif;
+}
+
+[data-lang="pa"] {
+    font-family: var(--font-gurmukhi), var(--font-jakarta), sans-serif;
+}
+
+[data-lang="hi"] h1, [data-lang="hi"] h2,
+[data-lang="mr"] h1, [data-lang="mr"] h2,
+[data-lang="bn"] h1, [data-lang="bn"] h2,
+[data-lang="gu"] h1, [data-lang="gu"] h2,
+[data-lang="ta"] h1, [data-lang="ta"] h2,
+[data-lang="te"] h1, [data-lang="te"] h2,
+[data-lang="pa"] h1, [data-lang="pa"] h2 {
+    line-height: 1.25 !important;
+}
+
 
 /* Scrollbar */
 ::-webkit-scrollbar {

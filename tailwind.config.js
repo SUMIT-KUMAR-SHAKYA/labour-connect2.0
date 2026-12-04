@@ -26,7 +26,8 @@ module.exports = {
                 },
             },
             fontFamily: {
-                sans: ['Inter', 'system-ui', 'sans-serif'],
+                sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                jakarta: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
             },
             animation: {
                 'spin-slow': 'spin 4s linear infinite',

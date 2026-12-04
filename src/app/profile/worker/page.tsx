@@ -81,7 +81,7 @@ export default function WorkerDashboard() {
                 }).catch(() => {});
         } else {
             // Strict Persistent Session Enforcer
-            router.push("/login");
+            router.push("/auth/login");
             return;
         }
     }, [router]);
@@ -164,7 +164,7 @@ export default function WorkerDashboard() {
     };
 
     const navLinks = [
-        { label: "Find Workers", href: "/search" },
+        { label: "Find Workers", href: "/find-workers" },
         { label: "Categories", href: "/#categories" },
         { label: "How It Works", href: "/#how-it-works" },
     ];

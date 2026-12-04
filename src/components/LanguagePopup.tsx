@@ -7,7 +7,7 @@ import { Languages, X, Check } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 export default function LanguagePopup() {
-    const { lang, setLang, showPopup, openPopup, dismissPopup } = useLanguage();
+    const { lang, setLang, t, showPopup, openPopup, dismissPopup } = useLanguage();
     const pathname = usePathname();
 
     useEffect(() => {
@@ -40,10 +40,12 @@ export default function LanguagePopup() {
     const languages = [
         { code: "en", label: "English", sub: "Global" },
         { code: "hi", label: "हिंदी", sub: "Hindi" },
-        { code: "pa", label: "ਪੰਜਾਬੀ", sub: "Punjabi" },
+        { code: "mr", label: "मराठी", sub: "Marathi" },
+        { code: "bn", label: "বাংলা", sub: "Bengali" },
+        { code: "gu", label: "ગુજરાતી", sub: "Gujarati" },
         { code: "ta", label: "தமிழ்", sub: "Tamil" },
         { code: "te", label: "తెలుగు", sub: "Telugu" },
-        { code: "local", label: "Hinglish", sub: "Local" },
+        { code: "pa", label: "ਪੰਜਾਬੀ", sub: "Punjabi" },
     ];
 
     const selectLang = (code: string) => {
@@ -77,8 +79,8 @@ export default function LanguagePopup() {
                                         <Languages size={24} />
                                     </div>
                                     <div>
-                                        <h2 className="text-xl font-black text-foreground">Select Language</h2>
-                                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Platform Preference</p>
+                                        <h2 className="text-xl font-black text-foreground">{t("lang_select_title")}</h2>
+                                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">{t("lang_platform_pref")}</p>
                                     </div>
                                 </div>
                                 <button 
@@ -89,7 +91,7 @@ export default function LanguagePopup() {
                                 </button>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-2 gap-3 max-h-[50vh] overflow-y-auto p-1">
                                 {languages.map((l) => (
                                     <button
                                         key={l.code}
@@ -117,9 +119,9 @@ export default function LanguagePopup() {
 
                             <button
                                 onClick={dismissPopup}
-                                className="w-full mt-8 bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white py-4 rounded-2xl font-black uppercase tracking-widest shadow-xl transition-transform active:scale-95"
+                                className="w-full mt-6 bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white py-4 rounded-2xl font-black uppercase tracking-widest shadow-xl transition-transform active:scale-95"
                             >
-                                Continue
+                                {t("lang_continue")}
                             </button>
                         </div>
                     </motion.div>
@@ -128,3 +130,4 @@ export default function LanguagePopup() {
         </AnimatePresence>
     );
 }
+

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import SoftAurora from "./SoftAurora";
-import FloatingParticles from "./FloatingParticles";
+import dynamic from "next/dynamic";
+const SoftAurora = dynamic(() => import("./SoftAurora"), { ssr: false });
+const FloatingParticles = dynamic(() => import("./FloatingParticles"), { ssr: false });
 
 export default function Preloader({ onComplete }: { onComplete: () => void }) {
     const [done, setDone] = useState(false);

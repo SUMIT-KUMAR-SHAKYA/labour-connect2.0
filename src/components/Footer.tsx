@@ -90,7 +90,7 @@ export default function Footer({ darkMode, onAdminClick }: FooterProps) {
                         Join 50,000+ satisfied customers who found their perfect match.
                     </p>
                     <Link
-                        href="/search"
+                        href="/find-workers"
                         className="flex items-center justify-center gap-2 bg-slate-900 dark:bg-teal-500 text-white dark:text-slate-900 px-8 py-3.5 rounded-xl font-bold text-base transition-all hover:scale-[1.02] shadow-xl shadow-primary/20"
                     >
                         <Search size={18} />

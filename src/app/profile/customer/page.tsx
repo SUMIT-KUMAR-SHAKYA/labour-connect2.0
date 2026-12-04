@@ -1,232 +1,191 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { 
-    Copy, 
-    ArrowLeft, 
-    CalendarCheck, 
-    Clock, 
-    IndianRupee, 
-    User, 
-    Phone, 
-    MapPin, 
-    Eye,
-    CheckCircle2,
-    Clock4,
-    Wrench,
-    Save
-} from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
-import BackButton from "@/components/BackButton";
+import { supabase } from "@/lib/supabase";
+import { LogOut, PlusCircle, CalendarDays, Users, Loader2 } from "lucide-react";
 
-export default function CustomerProfile() {
-    const { user, loading } = useAuth();
-    const router = useRouter();
+export default function CustomerDashboard() {
+  const router = useRouter();
+  const [profile, setProfile] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-    const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || "Customer";
-    const customerId = user?.id?.slice(0, 8).toUpperCase() || "CU84920";
-
-    // Temporarily disabled redirect for UI testing without auth
-    /* 
-    useEffect(() => {
-        if (!loading && !user) {
-            router.push("/");
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        
+        if (sessionError || !session) {
+          router.replace("/auth/login");
+          return;
         }
-    }, [user, loading, router]);
-    */
 
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center text-slate-900 dark:text-white gap-4 transition-colors">
-                <div className="w-10 h-10 rounded-full border-4 border-blue-600 border-t-transparent animate-spin"></div>
-                <p className="font-semibold text-lg tracking-wide">Loading Dashboard...</p>
-            </div>
-        );
-    }
+        const isTableMissing = (e: any) => {
+          if (!e) return false;
+          const msg: string = (e?.message ?? "").toLowerCase();
+          return (
+            e?.code === "PGRST301" ||
+            e?.code === "42P01" ||
+            msg.includes("profiles") ||
+            msg.includes("schema cache") ||
+            msg.includes("does not exist")
+          );
+        };
 
-    const activeBookings = [
-        { id: "B-101", worker: "Mohan Singh", category: "Plumber", status: "Pending", date: "April 12, 2026", price: "₹450" },
-        { id: "B-102", worker: "Sunita Devi", category: "Painter", status: "Completed", date: "April 10, 2026", price: "₹800" },
-        { id: "B-103", worker: "Rajesh Kumar", category: "Electrician", status: "In Progress", date: "April 14, 2026", price: "₹500" }
-    ];
+        const { data: profileData, error: profileError } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", session.user.id)
+          .maybeSingle();
 
+        if (profileData) {
+          setProfile({ ...profileData, phone: session.user.phone });
+        } else if (profileError && !isTableMissing(profileError)) {
+          console.error("Error fetching profile:", profileError);
+        }
+
+        // If Supabase table missing or no data, try localStorage fallback
+        if (!profileData) {
+          const localProfileStr = localStorage.getItem("lc_profile");
+          if (localProfileStr) {
+            const lp = JSON.parse(localProfileStr);
+            setProfile({
+              full_name: lp.name || "",
+              phone: session.user.phone || "",
+              id: session.user.id,
+              role: lp.role || "customer",
+              city: lp.city || "",
+            });
+          } else {
+            // Minimal profile from auth session only
+            setProfile({
+              full_name: "",
+              phone: session.user.phone || "",
+              id: session.user.id,
+              role: "customer",
+            });
+          }
+        }
+      } catch (err) {
+        console.error("Unexpected error:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, [router]);
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.replace("/auth/login");
+  };
+
+  if (loading) {
     return (
-        <div className="min-h-[100vh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white pb-20 transition-colors font-sans selection:bg-blue-200 dark:selection:bg-blue-900">
-            {/* Top Navigation Bar inside dashboard */}
-            <div className="w-full bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm sticky top-0 z-40 relative">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-                    <BackButton label="Back to Home" />
-                    <div className="flex items-center gap-3 bg-blue-50 dark:bg-slate-800 border border-blue-100 dark:border-slate-700 px-3 py-1.5 rounded-lg">
-                        <span className="text-xs font-bold text-blue-700 dark:text-blue-400">ID: {customerId}</span>
-                        <button className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 transition-colors group" title="Copy ID">
-                            <Copy size={14} className="group-hover:scale-110 transition-transform" />
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10">
-                {/* Greeting Area */}
-                <div className="mb-10">
-                    <h1 className="text-4xl md:text-5xl font-black mb-3 tracking-tight">
-                        Namaste, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400">{userName}</span>!
-                    </h1>
-                    <p className="text-lg text-slate-500 dark:text-slate-400 font-medium">
-                        Welcome back to your dashboard. Here is your latest activity.
-                    </p>
-                </div>
-
-                {/* Stats Overview */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] dark:shadow-none flex items-center gap-5 transition-transform hover:-translate-y-1">
-                        <div className="w-14 h-14 rounded-full bg-blue-50 dark:bg-blue-900/40 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
-                            <CalendarCheck size={28} />
-                        </div>
-                        <div>
-                            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-1">Total Bookings</p>
-                            <h3 className="text-3xl font-black">12</h3>
-                        </div>
-                    </div>
-
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] dark:shadow-none flex items-center gap-5 transition-transform hover:-translate-y-1">
-                        <div className="w-14 h-14 rounded-full bg-amber-50 dark:bg-amber-900/40 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
-                            <Clock size={28} />
-                        </div>
-                        <div>
-                            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-1">Active Requests</p>
-                            <h3 className="text-3xl font-black">2</h3>
-                        </div>
-                    </div>
-
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] dark:shadow-none flex items-center gap-5 transition-transform hover:-translate-y-1">
-                        <div className="w-14 h-14 rounded-full bg-green-50 dark:bg-green-900/40 flex items-center justify-center text-green-600 dark:text-green-400 shrink-0">
-                            <IndianRupee size={28} />
-                        </div>
-                        <div>
-                            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-1">Spent this Month</p>
-                            <h3 className="text-3xl font-black flex items-center"><span className="text-xl mr-1">₹</span>4,500</h3>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Main Content Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    
-                    {/* Active Bookings Table List */}
-                    <div className="lg:col-span-2">
-                        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-                            <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
-                                <h2 className="text-xl font-bold flex items-center gap-2">
-                                    <Wrench className="text-blue-500" size={20}/>
-                                    Recent Bookings
-                                </h2>
-                                <button className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">View All</button>
-                            </div>
-                            
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left border-collapse">
-                                    <thead>
-                                        <tr className="bg-slate-50 dark:bg-slate-800/50 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                                            <th className="px-6 py-4 font-semibold text-slate-600 dark:text-slate-300">Worker</th>
-                                            <th className="px-6 py-4 font-semibold text-slate-600 dark:text-slate-300">Category</th>
-                                            <th className="px-6 py-4 font-semibold text-slate-600 dark:text-slate-300">Status</th>
-                                            <th className="px-6 py-4 font-semibold text-slate-600 dark:text-slate-300 text-right">Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                                        {activeBookings.map((booking, idx) => (
-                                            <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
-                                                <td className="px-6 py-4">
-                                                    <p className="font-bold text-sm text-slate-900 dark:text-white">{booking.worker}</p>
-                                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{booking.date}</p>
-                                                </td>
-                                                <td className="px-6 py-4">
-                                                    <span className="text-sm font-medium bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md text-slate-700 dark:text-slate-300">{booking.category}</span>
-                                                </td>
-                                                <td className="px-6 py-4">
-                                                    {booking.status === "Completed" && (
-                                                        <span className="flex w-max items-center gap-1.5 text-xs font-bold text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/30 px-2.5 py-1 rounded-full border border-green-200 dark:border-green-800/50">
-                                                            <CheckCircle2 size={12}/> Completed
-                                                        </span>
-                                                    )}
-                                                    {booking.status === "Pending" && (
-                                                        <span className="flex w-max items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 px-2.5 py-1 rounded-full border border-amber-200 dark:border-amber-800/50">
-                                                            <Clock4 size={12}/> Pending
-                                                        </span>
-                                                    )}
-                                                    {booking.status === "In Progress" && (
-                                                        <span className="flex w-max items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800/50">
-                                                            <div className="w-1.5 h-1.5 bg-blue-600 dark:bg-blue-400 rounded-full animate-pulse"></div> In Progress
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td className="px-6 py-4 text-right">
-                                                    <button className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors bg-blue-50/50 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-transparent hover:border-blue-200 dark:hover:border-slate-700">
-                                                        <Eye size={16}/> Details
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Profile Settings Form */}
-                    <div className="lg:col-span-1">
-                        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden h-full">
-                            <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col gap-1">
-                                <h2 className="text-xl font-bold flex items-center gap-2">
-                                    <User className="text-blue-500" size={20}/>
-                                    Profile Settings
-                                </h2>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Keep your contact details up to date.</p>
-                            </div>
-
-                            <form className="p-6 space-y-5">
-                                <div>
-                                    <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                                        <User size={14} className="text-slate-400"/> Full Name
-                                    </label>
-                                    <input 
-                                        type="text" 
-                                        defaultValue={userName} 
-                                        className="w-full border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 border outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white transition-all font-medium" 
-                                        placeholder="E.g. Rajesh Sharma" 
-                                    />
-                                </div>
-                                <div>
-                                    <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                                        <Phone size={14} className="text-slate-400"/> Phone Number
-                                    </label>
-                                    <input 
-                                        type="text" 
-                                        className="w-full border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 border outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white transition-all font-medium" 
-                                        placeholder="+91 98765 43210" 
-                                    />
-                                </div>
-                                <div>
-                                    <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                                        <MapPin size={14} className="text-slate-400"/> Complete Address
-                                    </label>
-                                    <textarea 
-                                        className="w-full border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 border outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 bg-slate-50 dark:bg-slate-800 h-28 resize-none text-slate-900 dark:text-white transition-all font-medium" 
-                                        placeholder="House No, Street, Landmark, City" 
-                                    />
-                                </div>
-                                
-                                <button type="button" className="w-full mt-2 flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3.5 px-6 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-[0.98]">
-                                    <Save size={18} />
-                                    Save Changes
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-        </div>
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 font-jakarta">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      </div>
     );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 font-jakarta pb-12">
+      {/* Header section */}
+      <header className="bg-white border-b border-gray-100 shadow-sm sticky top-0 z-10">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-lg">
+              {profile?.full_name ? profile.full_name.charAt(0).toUpperCase() : "C"}
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-gray-900 leading-none mb-1">
+                Welcome, {profile?.full_name || "Customer"}
+              </h1>
+              <p className="text-sm text-gray-500 font-medium">
+                {profile?.phone || "Your Dashboard"}
+              </p>
+            </div>
+          </div>
+          
+          <button 
+            onClick={handleLogout}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 rounded-full hover:bg-red-100 transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            <span className="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 space-y-6">
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Quick Action: Post a Job */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group">
+            <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+              <PlusCircle className="w-6 h-6" />
+            </div>
+            <h2 className="text-lg font-bold text-gray-900 mb-2">Post a Job / Hire Worker</h2>
+            <p className="text-sm text-gray-500 mb-4">
+              Find skilled workers in your area instantly for your daily requirements.
+            </p>
+            <span className="text-sm font-bold text-blue-600 flex items-center gap-1 group-hover:underline">
+              Start hiring <span aria-hidden="true">&rarr;</span>
+            </span>
+          </div>
+
+          {/* Active Bookings */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group">
+            <div className="w-12 h-12 bg-green-50 text-green-600 rounded-xl flex items-center justify-center mb-4 group-hover:bg-green-600 group-hover:text-white transition-colors">
+              <CalendarDays className="w-6 h-6" />
+            </div>
+            <h2 className="text-lg font-bold text-gray-900 mb-2">Active Bookings</h2>
+            <p className="text-sm text-gray-500 mb-4">
+              View and manage your current ongoing jobs and upcoming schedules.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold text-green-600 flex items-center gap-1 group-hover:underline">
+                View bookings <span aria-hidden="true">&rarr;</span>
+              </span>
+              <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-1 rounded-md">0 Active</span>
+            </div>
+          </div>
+
+          {/* Saved Workers */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group">
+            <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center mb-4 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+              <Users className="w-6 h-6" />
+            </div>
+            <h2 className="text-lg font-bold text-gray-900 mb-2">Saved Workers</h2>
+            <p className="text-sm text-gray-500 mb-4">
+              Access the profiles of your favorite workers for quick re-hiring.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold text-purple-600 flex items-center gap-1 group-hover:underline">
+                View favorites <span aria-hidden="true">&rarr;</span>
+              </span>
+              <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-1 rounded-md">0 Saved</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Recent Activity Section */}
+        <section className="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-gray-100 mt-8">
+          <h2 className="text-xl font-bold text-gray-900 mb-6">Recent Activity</h2>
+          <div className="text-center py-12">
+            <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CalendarDays className="w-8 h-8 text-gray-300" />
+            </div>
+            <h3 className="text-gray-900 font-bold mb-1">No recent activity</h3>
+            <p className="text-sm text-gray-500 max-w-sm mx-auto">
+              You haven't booked any workers yet. Post a job to get started and find the best match.
+            </p>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  );
 }

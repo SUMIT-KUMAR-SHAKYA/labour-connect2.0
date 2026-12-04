@@ -59,9 +59,9 @@ export default function SignupPage() {
 
     return (
         <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-            <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-8">
+            <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
                 <div className="flex flex-col items-center text-center mb-6">
-                    <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mb-4 shadow-inner">
+                    <div className="w-16 h-16 bg-slate-100 text-blue-950 font-semibold rounded-full flex items-center justify-center mb-4 shadow-inner">
                         <ShieldCheck size={32} />
                     </div>
                     <h1 className="text-2xl font-black text-slate-900 tracking-tight">Create Account</h1>
@@ -95,7 +95,7 @@ export default function SignupPage() {
                             placeholder="Full Name"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:border-emerald-500 focus:bg-white transition-all shadow-sm"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:bg-white transition-all shadow-sm"
                         />
                     </div>
                     <div className="relative">
@@ -106,7 +106,7 @@ export default function SignupPage() {
                             placeholder="Email Address"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:border-emerald-500 focus:bg-white transition-all shadow-sm"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:bg-white transition-all shadow-sm"
                         />
                     </div>
                     <div className="relative">
@@ -117,7 +117,7 @@ export default function SignupPage() {
                             placeholder="Phone Number (Important)"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:border-emerald-500 focus:bg-white transition-all shadow-sm"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:bg-white transition-all shadow-sm"
                         />
                     </div>
                     
@@ -127,7 +127,7 @@ export default function SignupPage() {
                             <select 
                                 value={workerCategory}
                                 onChange={(e) => setWorkerCategory(e.target.value)}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-bold text-slate-900 outline-none focus:border-emerald-500 focus:bg-white transition-all shadow-sm appearance-none"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-bold text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition-all shadow-sm appearance-none"
                             >
                                 {workerCategories.map(cat => (
                                     <option key={cat} value={cat}>{cat}</option>
@@ -139,7 +139,7 @@ export default function SignupPage() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full py-4 mt-2 rounded-2xl bg-emerald-600 text-white text-xs font-black uppercase tracking-widest hover:bg-emerald-700 transition-colors shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 disabled:opacity-70 disabled:hover:scale-100 hover:scale-[1.02] active:scale-95"
+                        className="w-full py-4 mt-2 rounded-2xl bg-blue-950 text-white text-xs font-black uppercase tracking-widest hover:bg-slate-900 transition-colors shadow-lg shadow-blue-950/30 flex items-center justify-center gap-2 disabled:opacity-70 disabled:hover:scale-100 hover:scale-[1.02] active:scale-95"
                     >
                         {loading && <Loader2 size={16} className="animate-spin" />}
                         {loading ? "Creating..." : "Sign Up Securely"} 
@@ -150,10 +150,12 @@ export default function SignupPage() {
                 <div className="mt-8 text-center border-t border-slate-100 pt-6">
                     <p className="text-sm font-bold text-slate-500 flex flex-col gap-2">
                         <span>Already registered?</span>
-                        <Link href="/login" className="text-emerald-600 hover:text-emerald-700 transition-colors uppercase text-xs tracking-widest">Login to Account</Link>
+                        <Link href="/auth/login" className="text-blue-950 font-semibold hover:text-slate-900 transition-colors uppercase text-xs tracking-widest">Login to Account</Link>
                     </p>
                 </div>
             </div>
         </div>
     );
 }
+
+

@@ -1,51 +1,16 @@
-import mongoose from 'mongoose';
-
-const MONGODB_URI = process.env.MONGODB_URI || "";
-
-if (!MONGODB_URI) {
-  throw new Error('Please define the MONGODB_URI environment variable inside .env.local');
-}
-
 /**
- * Global is used here to maintain a cached connection across hot reloads
- * in development. This prevents connections from growing exponentially
- * during API Route usage.
+ * DEPRECATED: This file previously held the MongoDB/Mongoose connection helper.
+ *
+ * The project has fully migrated to Supabase.
+ * For database access, import the supabase client from "@/lib/supabase":
+ *
+ *   import { supabase } from "@/lib/supabase";
+ *
+ * This file is kept as a placeholder to avoid any residual import errors.
+ * It can be safely deleted once all references to "@/lib/db" are removed.
  */
-let cached = (global as any).mongoose;
 
-if (!cached) {
-  cached = (global as any).mongoose = { conn: null, promise: null };
+export default async function dbConnect() {
+  // No-op — MongoDB is no longer used.
+  console.warn("[dbConnect] Deprecated: This project uses Supabase. Import from '@/lib/supabase' instead.");
 }
-
-async function dbConnect() {
-  if (cached.conn) {
-    return cached.conn;
-  }
-
-  if (!cached.promise) {
-    const opts = {
-      bufferCommands: false,
-      serverSelectionTimeoutMS: 10000, // Increased timeout to 10s for DNS stability
-      family: 4, // Force IPv4 to avoid potential IPv6 resolution issues
-    };
-
-    cached.promise = mongoose.connect(MONGODB_URI, opts)
-      .then((mongoose) => {
-        return mongoose;
-      })
-      .catch((err) => {
-        throw err;
-      });
-  }
-
-  try {
-    cached.conn = await cached.promise;
-  } catch (e) {
-    cached.promise = null;
-    throw e;
-  }
-
-  return cached.conn;
-}
-
-export default dbConnect;

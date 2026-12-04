@@ -4,6 +4,20 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import translations, { Lang } from "@/lib/translations";
 
 const LS_KEY = "lc_language";
+const VALID_LANGS: Lang[] = ["en", "hi", "mr", "bn", "gu", "ta", "te", "pa"];
+
+function detectLanguage(): Lang {
+    if (typeof window === "undefined") return "en";
+    const navLang = (navigator.language || "").toLowerCase();
+    if (navLang.startsWith("hi")) return "hi";
+    if (navLang.startsWith("mr")) return "mr";
+    if (navLang.startsWith("bn")) return "bn";
+    if (navLang.startsWith("gu")) return "gu";
+    if (navLang.startsWith("ta")) return "ta";
+    if (navLang.startsWith("te")) return "te";
+    if (navLang.startsWith("pa")) return "pa";
+    return "en";
+}
 
 interface LanguageContextValue {
     lang: Lang;
@@ -22,14 +36,27 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         const saved = localStorage.getItem(LS_KEY) as Lang | null;
-        if (saved && ["en", "hi", "local", "pa", "ta", "te"].includes(saved)) {
-            setLangState(saved);
+        let activeLang: Lang = "en";
+        if (saved && VALID_LANGS.includes(saved)) {
+            activeLang = saved;
+        } else {
+            activeLang = detectLanguage();
+            localStorage.setItem(LS_KEY, activeLang);
+        }
+        setLangState(activeLang);
+        if (typeof document !== "undefined") {
+            document.documentElement.setAttribute("data-lang", activeLang);
+            document.documentElement.setAttribute("lang", activeLang);
         }
     }, []);
 
     const setLang = (newLang: Lang) => {
         setLangState(newLang);
         localStorage.setItem(LS_KEY, newLang);
+        if (typeof document !== "undefined") {
+            document.documentElement.setAttribute("data-lang", newLang);
+            document.documentElement.setAttribute("lang", newLang);
+        }
     };
 
     const openPopup = () => setShowPopup(true);
@@ -51,3 +78,4 @@ export function useLanguage(): LanguageContextValue {
     if (!ctx) throw new Error("useLanguage must be used within LanguageProvider");
     return ctx;
 }
+
